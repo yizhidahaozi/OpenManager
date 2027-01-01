@@ -1,0 +1,61 @@
+name: Guard Update Source
+
+# Fork protection: UpdateChecker.kt must keep pointing at this fork's releases with the
+# China mirror config. Upstream (uamo11/OpenManager) hardcodes its own repo; if a fork
+# sync ever replaces UpdateChecker.kt with the upstream version, this workflow fails so
+# the regression is caught immediately instead of silently breaking self-updates.
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/protect-update-source.yml'
+      - 'app/src/main/java/me/zhanghai/android/files/update/**'
+  pull_request:
+    paths:
+      - 'app/src/main/java/me/zhanghai/android/files/update/**'
+  workflow_dispatch:
+
+jobs:
+  guard:
+    name: Verify fork update source
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@v4
+
+    - name: Verify update source is the fork
+      run: |
+        FAIL=0
+        CHECKER=app/src/main/java/me/zhanghai/android/files/update/UpdateChecker.kt
+        CONFIG=app/src/main/java/me/zhanghai/android/files/update/UpdateSourceConfig.kt
+
+        echo "== Checking $CONFIG =="
+        grep -F 'yizhidahaozi/OpenManager' "$CONFIG" || { echo "::error::$CONFIG missing fork repo constant"; FAIL=1; }
+        grep -F 'DOWNLOAD_MIRROR_PREFIXES' "$CONFIG" || { echo "::error::$CONFIG missing mirror list"; FAIL=1; }
+
+        echo "== Checking $CHECKER =="
+        if grep -F 'uamo11/OpenManager' "$CHECKER"; then
+          echo "::error::$CHECKER still points at upstream uamo11/OpenManager - fork sync replaced the update source"
+          FAIL=1
+        fi
+        grep -F 'UpdateSourceConfig.GITHUB_REPO' "$CHECKER" || {
+          echo "::error::$CHECKER no longer references UpdateSourceConfig.GITHUB_REPO (upstream overwrite?)"
+          FAIL=1
+        }
+        grep -F 'UpdateSourceConfig.DOWNLOAD_MIRROR_PREFIXES' "$CHECKER" || {
+          echo "::error::$CHECKER no longer uses the China download mirrors (upstream overwrite?)"
+          FAIL=1
+        }
+
+        if [ "$FAIL" -ne 0 ]; then
+          echo
+          echo "Restore these in $CHECKER:"
+          echo "  const val GITHUB_REPO = UpdateSourceConfig.GITHUB_REPO"
+          echo "  val downloadCandidates = buildList {"
+          echo "      add(release.targetAsset.downloadUrl)"
+          echo "      addAll(UpdateSourceConfig.DOWNLOAD_MIRROR_PREFIXES.map { it + release.targetAsset.downloadUrl })"
+          echo "  }"
+          exit 1
+        fi
+        echo "Update source OK: fork repo + China mirrors in place."

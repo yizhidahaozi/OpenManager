@@ -91,7 +91,8 @@ data class ReleaseInfo(
 )
 
 object UpdateChecker {
-    const val GITHUB_REPO = "uamo11/OpenManager"
+    /** Fork update source, owned by UpdateSourceConfig.kt (see the guard workflow). */
+    const val GITHUB_REPO = UpdateSourceConfig.GITHUB_REPO
     const val GITHUB_RELEASES_LIST_URL = "https://api.github.com/repos/$GITHUB_REPO/releases?per_page=20"
     const val GITHUB_LATEST_RELEASE_URL = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
     const val GITHUB_RELEASES_ATOM_URL = "https://github.com/$GITHUB_REPO/releases.atom"
@@ -1469,6 +1470,12 @@ object UpdateChecker {
         // caused connection abort" when minimizing): the service below keeps the app in
         // the foreground, and a dropped connection resumes where it stopped.
         var attempt = 0
+        // Attempt 0 uses the direct GitHub URL; later attempts rotate through the China
+        // accelerators configured in UpdateSourceConfig (each prefix prepends the full URL).
+        val downloadCandidates = buildList {
+            add(release.targetAsset.downloadUrl)
+            addAll(UpdateSourceConfig.DOWNLOAD_MIRROR_PREFIXES.map { it + release.targetAsset.downloadUrl })
+        }
         while (true) {
             try {
                 var existingTempBytes = if (temporaryFile.exists() && temporaryFile.isFile) temporaryFile.length() else 0L
@@ -1477,8 +1484,9 @@ object UpdateChecker {
                     existingTempBytes = 0L
                 }
 
+                val candidateUrl = downloadCandidates[attempt.coerceAtMost(downloadCandidates.lastIndex)]
                 var connection = openConnectionWithRedirects(
-                    release.targetAsset.downloadUrl,
+                    candidateUrl,
                     rangeStartBytes = existingTempBytes
                 )
                 try {
@@ -1488,7 +1496,7 @@ object UpdateChecker {
                         temporaryFile.delete()
                         existingTempBytes = 0L
                         connection = openConnectionWithRedirects(
-                            release.targetAsset.downloadUrl,
+                            candidateUrl,
                             rangeStartBytes = 0L
                         )
                         decision = resolveDownloadResume(connection.responseCode, 0L)
