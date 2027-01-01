@@ -76,12 +76,12 @@ def main():
     write(FORK_GRADLE, gradle)
 
     test = read(FORK_TEST)
-    test = re.sub(r'(must default to versionCode \d+", buildGradle\.contains\(": )\d+(")',
-                  r"\g<1>%d\g<2>" % new_code, test)
+    test = re.sub(r'(must default to versionCode )\d+', r"\g<1>%d" % new_code, test)
+    test = re.sub(r'(buildGradle\.contains\(": )\d+(")', r"\g<1>%d\g<2>" % new_code, test)
     test = re.sub(r"(must default to versionName ')[^']+(')",
                   r"\g<1>%s\g<2>" % new_name.replace("\\", "\\\\"), test)
-    test = re.sub(r"buildGradle\.contains\(\": '3\.8[0-9.]+'\"\)",
-                  "buildGradle.contains(\": '%s'\")" % new_name, test)
+    test = re.sub(r"(buildGradle\.contains\(\": ')[^']+('\))",
+                  r"\g<1>%s\g<2>" % new_name.replace("\\", "\\\\"), test)
     test = re.sub(r'UpdateChecker\.isVersionNewer\("[0-9.]+", "[0-9.]+"\)',
                   'UpdateChecker.isVersionNewer("%s", "%s")' % (new_name, UPSTREAM_NAME), test)
     write(FORK_TEST, test)
