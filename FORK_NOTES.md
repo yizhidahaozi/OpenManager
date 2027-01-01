@@ -1,4 +1,4 @@
-# OpenManager v3.8.44.1: Fork release — upstream 3.8.44 + self-update to this fork + China download accelerators
+# OpenManager v3.8.44.2: Fork release — fork branding, channel labels & upstream 3.8.44 features
 
 ### 🔄 Self-update source switched to this fork
 - Update checks (Releases API with ETag cache → Atom feed → list fallback) and APK downloads now point at **yizhidahaozi/OpenManager** instead of upstream uamo11/OpenManager.
@@ -12,7 +12,8 @@
 - A guard workflow (`protect-update-source.yml`) fails CI if an upstream sync ever overwrites the update source back to uamo11/OpenManager.
 
 ### 📦 Build info
-- versionCode 284, versionName 3.8.44.1 (upstream Release 3.8.44 = code 283; fork stays above it so self-update always sees fork releases as newer).
+- versionCode 285, versionName 3.8.44.2 (upstream Release 3.8.44 = code 283; fork stays above it so self-update always sees fork releases as newer).
+- New in .2: About page project/privacy links now point at this fork (author attribution kept); release page gains a clear release-vs-debug download guide.
 - Includes everything from upstream 3.8.43 and 3.8.44 (LocalSend plugin, copy progress per file, 7z and clone fixes, etc.).
 
 ### 📥 正式版 vs 调试版 / Release vs Debug
