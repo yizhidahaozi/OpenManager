@@ -128,10 +128,10 @@ class AboutFragment : Fragment() {
     }
 
     companion object {
-        private val GITHUB_URI by lazy { Uri.parse("https://github.com/uamo11/OpenManager") }
+        private val GITHUB_URI by lazy { Uri.parse("https://github.com/yizhidahaozi/OpenManager") }
         private val TELEGRAM_URI by lazy { Uri.parse("https://t.me/yOpenManager") }
         private val PRIVACY_POLICY_URI by lazy {
-            Uri.parse("https://github.com/uamo11/OpenManager/blob/main/PRIVACY.md")
+            Uri.parse("https://github.com/yizhidahaozi/OpenManager/blob/main/PRIVACY.md")
         }
         private val AUTHOR_WEB_URI by lazy { Uri.parse("https://uam.lol") }
         private val AUTHOR_GITHUB_URI by lazy { Uri.parse("https://github.com/uamo11") }

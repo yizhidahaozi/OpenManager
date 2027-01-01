@@ -253,7 +253,10 @@ jobs:
         cp "$APK_REL" "$FINAL_REL" || cp "$APK_DBG" "$FINAL_REL"
         cp "$APK_DBG" "$FINAL_DBG" || true
         
-        REL_TITLE=$(grep -E "^# OpenManager ${TAG}:" RELEASE_NOTES.md | head -n 1 | sed 's/^# //')
+        REL_TITLE=$(grep -E "^# OpenManager ${TAG}:" FORK_NOTES.md 2>/dev/null | head -n 1 | sed 's/^# //')
+        if [ -z "$REL_TITLE" ]; then
+          REL_TITLE=$(grep -E "^# OpenManager ${TAG}:" RELEASE_NOTES.md | head -n 1 | sed 's/^# //')
+        fi
         if [ -z "$REL_TITLE" ]; then
           REL_TITLE="OpenManager ${TAG}"
         fi
@@ -281,6 +284,10 @@ jobs:
         {
           echo
           echo "---"
+          echo "### 📥 下载说明 / Which APK to download"
+          echo "- **\`$FINAL_REL\` → 正式版（推荐大多数用户）** / Release build (recommended): stable channel, signed the same as every official build."
+          echo "- **\`$FINAL_DBG\` → 调试版（开发者/测试用）** / Debug build: for testing only; may be slower (no optimization) and shows debug extras."
+          echo "- 用 App 内的「检查更新」安装时，正式渠道 App 自动下载正式版，调试渠道 App 自动下载调试版，无需手动区分。"
           echo "### SHA-256"
           echo '```'
           cat SHA256SUMS.txt

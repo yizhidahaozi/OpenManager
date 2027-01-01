@@ -964,7 +964,7 @@
     <string name="about_title">About</string>
     <string name="about_version_title">Version</string>
     <string name="about_github_title">Project on GitHub</string>
-    <string name="about_github_summary" translatable="false">github.com/uamo11/OpenManager</string>
+    <string name="about_github_summary" translatable="false">github.com/yizhidahaozi/OpenManager</string>
     <string name="about_licenses_title">Open source licenses</string>
     <string name="about_privacy_policy_title">Privacy policy</string>
     <string name="about_author_title">OpenManager Author</string>
@@ -1328,7 +1328,7 @@
     <string name="settings_auto_check_updates_title">Check for updates automatically</string>
     <string name="settings_auto_check_updates_summary">Check for updates on app launch and notify with a window.</string>
     <string name="settings_check_update_title">Check for updates</string>
-    <string name="settings_check_update_summary" translatable="false">GitHub: github.com/uamo11/OpenManager</string>
+    <string name="settings_check_update_summary" translatable="false">GitHub: github.com/yizhidahaozi/OpenManager</string>
     <string name="settings_check_update_dynamic_summary">Current: %1$s (%2$s) • Last check: %3$s</string>
     <string name="settings_check_update_never">Never</string>
     <string name="settings_check_update_just_now">Just now</string>

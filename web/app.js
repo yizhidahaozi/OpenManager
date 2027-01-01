@@ -429,7 +429,7 @@
     if (cached && Date.now() - cached.t < 3600000) {
       showRelease(cached);
     } else {
-      fetch("https://api.github.com/repos/uamo11/OpenManager/releases/latest")
+      fetch("https://api.github.com/repos/yizhidahaozi/OpenManager/releases/latest")
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => {
           if (!j || !j.tag_name) return;
