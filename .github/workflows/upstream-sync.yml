@@ -1,0 +1,109 @@
+name: Sync Upstream
+
+# Checks upstream uamo11/OpenManager daily. When upstream moves ahead, merges its main
+# into this fork's main — merge, never reset, so fork commits are never lost. Known
+# version files are auto-resolved to the upstream content and re-derived (fork = upstream
+# + .1); any other conflict aborts the merge and opens an issue instead of guessing.
+# Finally pushes tag v<forkVersion>, which triggers "OpenManager CI" to build and publish.
+
+on:
+  schedule:
+    - cron: "0 1 * * *" # daily 09:00 Beijing time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    name: Detect & sync upstream
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # Use the PAT when present so the tag push below can start "OpenManager CI"
+          # (a GITHUB_TOKEN-made push does not trigger other workflows).
+          token: ${{ secrets.OM_SYNC_PAT || secrets.GITHUB_TOKEN }}
+
+      - name: Fetch upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/uamo11/OpenManager.git
+          git fetch upstream main
+          echo "UPSTREAM_SHA=$(git rev-parse --short upstream/main)" >> $GITHUB_ENV
+
+      - name: Merge upstream main
+        id: merge
+        run: |
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Upstream $(git rev-parse --short upstream/main) already contained in fork"
+            echo "changed=false" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          echo "changed=true" >> $GITHUB_OUTPUT
+
+          git merge upstream/main --no-edit || true
+          CONFLICTS=$(git diff --name-only --diff-filter=U)
+
+          if [ -n "$CONFLICTS" ]; then
+            # Fork-managed version files always resolve to upstream content: the version
+            # script below re-applies the fork's own versioning right after.
+            KNOWN="app/build.gradle app/src/test/java/me/zhanghai/android/files/filelist/V2075StabilityAndSplitInstallTest.kt"
+            RESOLVABLE=1
+            for f in $CONFLICTS; do
+              case " $KNOWN " in *" $f "*) ;; *) RESOLVABLE=0; echo "::error::Unresolvable conflict: $f";; esac
+            done
+            if [ "$RESOLVABLE" != "1" ]; then
+              git merge --abort
+              gh issue create \
+                --title "Upstream sync conflict — manual merge needed" \
+                --body "Merging upstream ($UPSTREAM_SHA) hit conflicts outside the auto-resolvable version files:
+          \`\`\`
+          $CONFLICTS
+          \`\`\`
+          The merge was aborted; **no fork commit was lost**. Run the merge locally:
+          \`git fetch origin && git merge upstream/main\` (resolve, keep fork customizations from UpdateSourceConfig.kt, then push)."
+                --label "upstream-sync" || true
+              exit 1
+            fi
+            for f in $CONFLICTS; do
+              echo "Auto-resolving $f with upstream content (fork version re-applied below)"
+              git checkout --theirs -- "$f" && git add -- "$f"
+            done
+          fi
+
+      - name: Re-derive fork version
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          git show upstream/main:app/build.gradle > /tmp/upstream_build.gradle
+          python3 scripts/fork_version.py /tmp/upstream_build.gradle
+
+          # Safety net: fork customizations must survive the merge.
+          grep -q 'UpdateSourceConfig.GITHUB_REPO' app/src/main/java/me/zhanghai/android/files/update/UpdateChecker.kt \
+            || { echo "::error::UpdateChecker.kt lost the fork update source"; exit 1; }
+          grep -q 'yizhidahaozi/OpenManager' app/src/main/java/me/zhanghai/android/files/update/UpdateSourceConfig.kt \
+            || { echo "::error::UpdateSourceConfig.kt missing"; exit 1; }
+
+          git add -A
+          git diff --cached --quiet || git commit -m "Sync upstream $UPSTREAM_SHA; fork version $(grep -oE \"versionName[^\n]*: '[^']+'\" app/build.gradle | grep -oE '[0-9.]+')"
+          git push origin HEAD:main
+
+      - name: Tag release version
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          PAT: ${{ secrets.OM_SYNC_PAT }}
+        run: |
+          VER=$(python3 -c "import re,io;print(re.search(r\"versionName[^\n]*: '([^']+)'\", io.open('app/build.gradle',encoding='utf-8').read()).group(1))")
+          echo "Tagging v$VER"
+          git tag "v$VER"
+          if [ -n "$PAT" ]; then
+            git push "https://x-access-token:${PAT}@github.com/yizhidahaozi/OpenManager.git" "v$VER"
+            echo "Tag pushed with PAT: OpenManager CI will build and publish the release."
+          else
+            git push origin "v$VER"
+            echo "::warning::OM_SYNC_PAT secret not set: tag pushed but OpenManager CI will not auto-start. Add the PAT as repo secret OM_SYNC_PAT, or run 'OpenManager CI' manually on the tag."
+          fi
