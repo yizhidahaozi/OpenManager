@@ -238,7 +238,22 @@ jobs:
           REL_TITLE="OpenManager ${TAG}"
         fi
         
-        python3 -c "import os, re; tag = os.environ.get('TAG', ''); content = open('RELEASE_NOTES.md').read(); match = re.search(r'(# OpenManager ' + re.escape(tag) + r':[\s\S]*?)(?=\n# OpenManager |\Z)', content); notes = re.sub(r'\n---\s*$', '', (match.group(1).strip() if match else content)).strip(); open('TAG_NOTES.md', 'w').write(notes)"
+        # Fork: when RELEASE_NOTES.md has no section for this tag (fork-only releases), use
+        # FORK_NOTES.md instead of the whole upstream file (which exceeds the 125000-char limit).
+        # A hard cap protects the release API regardless of the source.
+        python3 - << 'PYEOF'
+        import os, re
+        tag = os.environ.get('TAG', '')
+        content = open('RELEASE_NOTES.md').read()
+        match = re.search(r'(# OpenManager ' + re.escape(tag) + r':[\s\S]*?)(?=\n# OpenManager |\Z)', content)
+        if match:
+            notes = re.sub(r'\n---\s*$', '', match.group(1).strip()).strip()
+        elif os.path.exists('FORK_NOTES.md'):
+            notes = open('FORK_NOTES.md').read().strip()
+        else:
+            notes = 'OpenManager %s' % tag
+        open('TAG_NOTES.md', 'w').write(notes[:120000])
+        PYEOF
 
         # Checksums and the install note on every release: copies of other file managers circulate
         # renamed or "cracked"; the official APKs are the ones whose SHA-256 is listed here.
