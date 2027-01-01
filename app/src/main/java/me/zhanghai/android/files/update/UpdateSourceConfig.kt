@@ -19,6 +19,16 @@ object UpdateSourceConfig {
     const val GITHUB_REPO = "yizhidahaozi/OpenManager"
 
     /**
+     * Update channel override:
+     *   null  = automatic (debug APK -> debug channel, release APK -> release channel)
+     *   true  = always show/download the debug APK
+     *   false = always show/download the release APK
+     *
+     * Default null: ordinary users on the release APK stay on the stable channel.
+     */
+    val FORCE_UPDATE_CHANNEL: Boolean? = null
+
+    /**
      * China-friendly accelerators tried in order when the direct GitHub download fails
      * (attempt 0 = direct URL, attempt N = mirror N-1). Each prefix is prepended to the
      * full browser_download_url, following the gh-proxy URL scheme.

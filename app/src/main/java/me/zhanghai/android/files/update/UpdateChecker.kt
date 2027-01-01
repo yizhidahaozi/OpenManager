@@ -437,6 +437,7 @@ object UpdateChecker {
     }
 
     fun isDebugBuild(context: Context): Boolean {
+        UpdateSourceConfig.FORCE_UPDATE_CHANNEL?.let { return it }
         return BuildConfig.DEBUG || ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
     }
 
