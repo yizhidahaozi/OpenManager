@@ -13,17 +13,20 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.value.EncodedValue
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
 import com.android.tools.smali.dexlib2.rewriter.DexRewriter
 import com.android.tools.smali.dexlib2.rewriter.Rewriter
 import com.android.tools.smali.dexlib2.rewriter.RewriterModule
 import com.android.tools.smali.dexlib2.rewriter.Rewriters
-import me.zhanghai.android.files.filelist.ApktoolEngine
-import me.zhanghai.android.files.viewer.arsc.ArscTranslationGuard
 import java.io.File
 import java.io.IOException
+import me.zhanghai.android.files.filelist.ApktoolEngine
+import me.zhanghai.android.files.viewer.arsc.ArscTranslationGuard
 
 /**
  * Translation mode of a DEX: lists the strings its code loads and changes them.
@@ -161,6 +164,57 @@ object DexTranslationEngine {
             throw t
         }
         return ReplaceResult(replaced, affected.size)
+    }
+
+    /**
+     * Writes [source] in [output] with the strings that [change] gives another text for: those the
+     * code loads and the first values of the fields. Nothing is written when there are none.
+     */
+    @Throws(IOException::class)
+    fun replaceStrings(source: File, output: File, change: (String) -> String?): Int {
+        val dex = ApktoolEngine.loadDexSafely(source)
+        // Asked once for each string, and not for each time it is used.
+        val changed = HashMap<String, String>()
+        for (index in 0 until dex.stringSection.size) {
+            val text = dex.stringSection[index]
+            change(text)?.let { changed[text] = it }
+        }
+        if (changed.isEmpty()) return 0
+        val strings = CodeStrings(dex)
+        fun isAffected(cls: ClassDef): Boolean =
+            cls.staticFields.any { (it.initialValue as? StringEncodedValue)?.value in changed } ||
+                cls.methods.any { method ->
+                    method.implementation?.instructions?.any { isConstString(it) && strings.of(it) in changed } == true
+                }
+        val affected = dex.classes.filter { isAffected(it) }
+        if (affected.isEmpty()) return 0
+        val rewriter = DexRewriter(object : RewriterModule() {
+            override fun getInstructionRewriter(rewriters: Rewriters): Rewriter<Instruction> =
+                Rewriter<Instruction> { insn ->
+                    val text = if (isConstString(insn)) changed[strings.of(insn)] else null
+                    if (text != null) loadString(insn, text) else insn
+                }
+
+            override fun getEncodedValueRewriter(rewriters: Rewriters): Rewriter<EncodedValue> {
+                val others = super.getEncodedValueRewriter(rewriters)
+                return Rewriter<EncodedValue> { value ->
+                    val text = (value as? StringEncodedValue)?.let { changed[it.value] }
+                    if (text != null) ImmutableStringEncodedValue(text) else others.rewrite(value)
+                }
+            }
+        })
+        try {
+            // Its header says which DEX format to write.
+            source.copyTo(output, overwrite = true)
+            DexEngine.writeWithReplacedClasses(dex, affected.associate { it.type to rewriter.classDefRewriter.rewrite(it) }, output)
+            if (ApktoolEngine.loadDexSafely(output).classes.size != dex.classes.size) {
+                throw IOException("The new DEX does not match the original")
+            }
+        } catch (t: Throwable) {
+            output.delete()
+            throw t
+        }
+        return affected.size
     }
 
     /** Changes the operand of the instructions and leaves everything else of a class as it is. */

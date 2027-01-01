@@ -32,7 +32,9 @@ import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.extensions.OmPluginActionUi
+import me.zhanghai.android.files.extensions.OmPluginCode
 import me.zhanghai.android.files.extensions.OmPluginManager
+import me.zhanghai.android.files.extensions.OmPluginScreenActivity
 import me.zhanghai.android.files.extensions.OmRunnerKind
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.file.fileSize
@@ -80,9 +82,10 @@ object MtFileMenuHelper {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_mt_file_menu, null)
         dialog.setContentView(view)
         dialog.bindToLifecycle(fragment.viewLifecycleOwner)
-        if (isSingleFile && !isArchivePath && !isBlockPartition && file.path.isLinuxPath) {
-            // Before the palette, which recolors these rows like the ones in the layout.
-            addPluginActions(fragment, file, view as LinearLayout, dialog)
+        // Before the palette, which recolors these rows like the ones in the layout.
+        if (!isBlockPartition) {
+            val isLocalFile = isSingleFile && !isArchivePath && file.path.isLinuxPath
+            addPluginActions(fragment, file.takeIf { isLocalFile }, targetFiles, view as LinearLayout, dialog)
         }
         OpenManagerPalette.from(context).applyToDialogSurface(view, cornerRadiusDp = 12f, strokeWidthDp = 1f)
 
@@ -388,17 +391,19 @@ object MtFileMenuHelper {
      */
     private fun addPluginActions(
         fragment: FileListFragment,
-        file: FileItem,
+        file: FileItem?,
+        targetFiles: FileItemSet,
         root: LinearLayout,
         dialog: AppCompatDialog
     ) {
-        val isDirectory = file.attributes.isDirectory
         // One row for each plugin: with several actions, it asks which.
-        val actions = (if (isDirectory) OmPluginManager.folderActions() else {
+        val actions = (if (file == null) emptyList() else if (file.attributes.isDirectory) OmPluginManager.folderActions() else {
             OmPluginManager.fileActionsFor(file.extension)
                 .filter { (_, action) -> action.runner.kind == OmRunnerKind.TERMINAL_COMMAND }
         }).groupBy({ it.first }, { it.second }).toList()
-        if (actions.isEmpty()) return
+        val senders = OmPluginManager.installedPlugins()
+            .filter { it.enabled && OmPluginCode.isSupported && OmPluginCode.sendsFiles(it.manifest.code) }.map { it.manifest }
+        if (actions.isEmpty() && senders.isEmpty()) return
         val context = root.context
         fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
 
@@ -409,7 +414,7 @@ object MtFileMenuHelper {
         val ripple = TypedValue().also {
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
         }.resourceId
-        for ((plugin, choices) in actions) {
+        fun addRow(icon: View, label: String, onClick: () -> Unit) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -417,19 +422,12 @@ object MtFileMenuHelper {
                 setBackgroundResource(ripple)
                 setOnClickListener {
                     dialog.dismissSafely()
-                    (fragment.activity as? androidx.appcompat.app.AppCompatActivity)?.let {
-                        OmPluginActionUi.choose(it, plugin, choices, file.path.toString())
-                    }
+                    onClick()
                 }
             }
-            row.addView(if (plugin.tool != null) OmToolUi.icon(context, plugin, 24) else ImageView(context).apply {
-                setImageResource(
-                    if (choices[0].icon == "terminal") R.drawable.terminal_icon_white_24dp else R.drawable.ic_perf_bolt_24dp
-                )
-                imageTintList = ColorStateList.valueOf(0xFFE0E0E0.toInt())
-            }, LinearLayout.LayoutParams(dp(22), dp(22)))
+            row.addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)))
             row.addView(TextView(context).apply {
-                text = OmPluginActionUi.menuTitle(context, plugin, choices)
+                text = label
                 setTextColor(Color.WHITE)
                 textSize = 14f
                 setPaddingRelative(dp(12), 0, 0, 0)
@@ -438,10 +436,35 @@ object MtFileMenuHelper {
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             rows.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         }
+        for (plugin in senders) {
+            val icon = ImageView(context).apply {
+                setImageResource(R.drawable.ic_mt_share)
+                imageTintList = ColorStateList.valueOf(0xFFE0E0E0.toInt())
+            }
+            addRow(icon, context.getString(R.string.om_plugin_send_with_format, plugin.name)) {
+                OmPluginScreenActivity.chosenFiles = targetFiles.map { it.path }
+                fragment.viewModel.clearSelectedFiles()
+                fragment.startActivitySafe(OmPluginScreenActivity.createIntent(context, plugin.id))
+            }
+        }
+        for ((plugin, choices) in actions) {
+            val icon = if (plugin.tool != null) OmToolUi.icon(context, plugin, 24) else ImageView(context).apply {
+                setImageResource(
+                    if (choices[0].icon == "terminal") R.drawable.terminal_icon_white_24dp else R.drawable.ic_perf_bolt_24dp
+                )
+                imageTintList = ColorStateList.valueOf(0xFFE0E0E0.toInt())
+            }
+            addRow(icon, OmPluginActionUi.menuTitle(context, plugin, choices)) {
+                (fragment.activity as? androidx.appcompat.app.AppCompatActivity)?.let {
+                    OmPluginActionUi.choose(it, plugin, choices, file!!.path.toString())
+                }
+            }
+        }
 
         // Above the grid of actions, the last child. Many plugins scroll in the space of 2.5 rows.
-        val section = if (actions.size <= 2) rows else ScrollView(context).apply { addView(rows) }
-        val height = if (actions.size <= 2) ViewGroup.LayoutParams.WRAP_CONTENT else dp(124)
+        val count = actions.size + senders.size
+        val section = if (count <= 2) rows else ScrollView(context).apply { addView(rows) }
+        val height = if (count <= 2) ViewGroup.LayoutParams.WRAP_CONTENT else dp(124)
         root.addView(
             section, root.childCount - 1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
         )

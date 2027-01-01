@@ -59,7 +59,6 @@ class OmPluginService : Service() {
     override fun onCreate() {
         super.onCreate()
         wakeWifiLock = WakeWifiLock(OmPluginService::class.java.simpleName)
-        wakeWifiLock.isAcquired = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -78,6 +77,7 @@ class OmPluginService : Service() {
             return START_NOT_STICKY
         }
         manifest = chosen
+        setAwake(!OmPluginCode.rests(chosen.code))
         _status.value = Status(chosen.id, false, "", null)
         executor.execute {
             val error = try {
@@ -110,19 +110,26 @@ class OmPluginService : Service() {
                 ?.let { OmPluginCode.forget(applicationContext, it.code) }
         }
         executor.shutdown()
-        wakeWifiLock.isAcquired = false
+        setAwake(false)
         stopForegroundCompat(ServiceCompat.STOP_FOREGROUND_REMOVE)
         // Why it did not start is still told.
         _status.value = Status(null, false, "", _status.value?.error)
     }
 
+    private fun setAwake(isAwake: Boolean) = synchronized(wakeWifiLock) { wakeWifiLock.isAcquired = isAwake && !isDestroyed }
+
     private val host = object : PluginService.Host {
         override fun context(): Context = applicationContext
+
+        override fun awake(isAwake: Boolean) = setAwake(isAwake)
 
         override fun status(text: String) = mainExecutorCompat.execute { if (!isDestroyed) update(text) }
 
         override fun ask(title: String, text: String, more: String?): Int =
-            OmPluginPrompter.ask(applicationContext, manifest!!, title, text, more)
+            ask(title, text, more, getString(R.string.om_guard_allow), getString(R.string.om_guard_block))
+
+        override fun ask(title: String, text: String, more: String?, yes: String, no: String?): Int =
+            OmPluginPrompter.ask(applicationContext, manifest!!, title, text, more, yes, no)
     }
 
     private fun update(text: String) {

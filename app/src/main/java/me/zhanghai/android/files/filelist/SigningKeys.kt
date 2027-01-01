@@ -21,6 +21,9 @@ import java.security.cert.X509Certificate
 import java.security.spec.PKCS8EncodedKeySpec
 
 /**
+ * The key that APKs are signed with: the one of the person, if there is one, or else one that is
+ * made the first time and kept, so that a clone can be updated later (#67).
+ *
  * Signatures imported from a `.pk8` key and its `.x509.pem` certificate (as MP Manager: tap the
  * key and it is ready, no keystore, alias or passwords). The pair is copied into the app's own
  * folder and the last one imported is used when signing.
@@ -28,6 +31,7 @@ import java.security.spec.PKCS8EncodedKeySpec
 object SigningKeys {
     private const val DIR = "signing_keys"
     private const val PREF_SELECTED = "signing_key_selected"
+    private const val AUTOMATIC = ".automatic"
 
     data class Imported(val name: String, val privateKey: PrivateKey, val certificate: X509Certificate)
 
@@ -121,26 +125,63 @@ object SigningKeys {
         if (!matches(privateKey, certificate)) {
             throw IOException(context.getString(R.string.om_sign_import_mismatch))
         }
-        val name = pk8.name.substringBeforeLast('.').ifEmpty { "key" }
-        val d = dir(context)
-        File(d, "$name.pk8").writeBytes(keyBytes)
-        File(d, "$name.x509.pem").writeBytes(certBytes)
-        PreferenceManager.getDefaultSharedPreferences(context).edit().putString(PREF_SELECTED, name).apply()
+        return save(context, pk8.name, privateKey, certificate)
+    }
+
+    /**
+     * Keeps a copy of the key in the folder of the app, which others cannot read: the passwords of
+     * the keystore it comes from are not needed any more, and they are not kept.
+     */
+    @Throws(IOException::class)
+    fun save(context: Context, fileName: String, privateKey: PrivateKey, certificate: X509Certificate): Imported {
+        if (!matches(privateKey, certificate)) throw IOException(context.getString(R.string.om_sign_import_mismatch))
+        val name = fileName.substringAfterLast('/').substringBeforeLast('.').trim('.', ' ').ifEmpty { "key" }
+        write(dir(context), name, privateKey, certificate)
+        select(context, name)
         return Imported(name, privateKey, certificate)
     }
 
-    /** The imported signature used when signing, if any. */
-    fun selected(context: Context): Imported? {
-        val name = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_SELECTED, null) ?: return null
-        val d = dir(context)
-        val key = File(d, "$name.pk8")
-        val cert = File(d, "$name.x509.pem")
+    private fun write(folder: File, name: String, privateKey: PrivateKey, certificate: X509Certificate) {
+        File(folder, "$name.pk8").writeBytes(privateKey.encoded)
+        File(folder, "$name.x509.pem").writeBytes(certificate.encoded)
+    }
+
+    private fun read(folder: File, name: String): Imported? {
+        val key = File(folder, "$name.pk8")
+        val cert = File(folder, "$name.x509.pem")
         if (!key.isFile || !cert.isFile) return null
         return try {
             Imported(name, readPrivateKey(key.readBytes()), readCertificate(cert.readBytes()))
         } catch (_: IOException) {
             null
         }
+    }
+
+    /** The names of the imported ones. */
+    fun names(context: Context): List<String> =
+        dir(context).list().orEmpty().filter { it.endsWith(".pk8") }.map { it.removeSuffix(".pk8") }.filter { it != AUTOMATIC }.sorted()
+
+    /** Null for the automatic one. */
+    fun select(context: Context, name: String?) =
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putString(PREF_SELECTED, name).apply()
+
+    fun remove(context: Context, name: String) {
+        if (selected(context)?.name == name) select(context, null)
+        File(dir(context), "$name.pk8").delete()
+        File(dir(context), "$name.x509.pem").delete()
+    }
+
+    /** The one that is made by [create] the first time. */
+    fun automatic(context: Context, create: () -> Pair<PrivateKey, X509Certificate>): Pair<PrivateKey, X509Certificate> {
+        val folder = dir(context)
+        read(folder, AUTOMATIC)?.let { return it.privateKey to it.certificate }
+        return create().also { (privateKey, certificate) -> write(folder, AUTOMATIC, privateKey, certificate) }
+    }
+
+    /** The imported signature used when signing, if any. */
+    fun selected(context: Context): Imported? {
+        val name = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_SELECTED, null) ?: return null
+        return read(dir(context), name)
     }
 
     /** Tap on a .pk8 (or its certificate): import it in one step. */

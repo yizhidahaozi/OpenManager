@@ -130,6 +130,16 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 true
             }
 
+        findPreference<Preference>(getString(R.string.pref_key_signing_key))?.let { pref ->
+            fun showName() {
+                if (isAdded) pref.summary = getString(R.string.om_sign_key_summary, me.zhanghai.android.files.filelist.SigningKeyDialogs.currentName(requireActivity()))
+            }
+            showName()
+            pref.setOnPreferenceClickListener {
+                me.zhanghai.android.files.filelist.SigningKeyDialogs.show(requireActivity()) { showName() }
+                true
+            }
+        }
         findPreference<Preference>(getString(R.string.pref_key_drawer_items))?.setOnPreferenceClickListener {
             me.zhanghai.android.files.navigation.DrawerItems.showDialog(requireContext())
             true

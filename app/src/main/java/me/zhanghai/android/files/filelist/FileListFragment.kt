@@ -2259,9 +2259,18 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             orientation = android.widget.LinearLayout.HORIZONTAL
             views.forEach { addView(it) }
         }
-        val pathSpecific = android.widget.CheckBox(context).apply {
-            setText(R.string.file_list_action_view_sort_path_specific)
-            isChecked = viewModel.isViewSortPathSpecific
+        val scope = viewModel.sortScope
+        val scopeGroup = android.widget.RadioGroup(context)
+        listOf(
+            SortScope.FOLDER to R.string.om_view_scope_folder,
+            SortScope.SUBFOLDERS to R.string.om_sort_scope_subfolders,
+            SortScope.ALL to R.string.om_view_scope_all
+        ).forEach { (value, label) ->
+            scopeGroup.addView(android.widget.RadioButton(context).apply {
+                id = SORT_SCOPE_ID_BASE + value.ordinal
+                setText(label)
+                isChecked = scope == value
+            })
         }
         val descending = android.widget.CheckBox(context).apply {
             setText(R.string.om_sort_invert_order)
@@ -2283,10 +2292,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             addView(row(radios[0], radios[1]))
             addView(row(radios[2], radios[3]))
             addView(android.widget.Space(context), ViewGroup.LayoutParams(1, (8 * density).toInt()))
-            addView(pathSpecific)
             addView(descending)
             addView(directoriesFirst)
             addView(symbolsAndLatinFirst)
+            addView(android.widget.TextView(context).apply {
+                setText(R.string.om_view_scope_title)
+                textSize = 13f
+                alpha = 0.7f
+                setPadding(0, (12 * density).toInt(), 0, (4 * density).toInt())
+            })
+            addView(scopeGroup)
         }
         val host = activity as? FileListActivity
         val title = when {
@@ -2298,17 +2313,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             .setTitle(title)
             .setView(android.widget.ScrollView(context).apply { addView(content) })
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                // "Only for this folder" first: the order then goes where it says.
-                if (viewModel.isViewSortPathSpecific != pathSpecific.isChecked) {
-                    viewModel.isViewSortPathSpecific = pathSpecific.isChecked
-                }
-                val by = criteria.indices.firstOrNull { radios[it].isChecked }?.let { criteria[it].first }
-                if (by != null && by != viewModel.sortOptions.by) viewModel.setSortBy(by)
-                val order = if (descending.isChecked) Order.DESCENDING else Order.ASCENDING
-                if (order != viewModel.sortOptions.order) viewModel.setSortOrder(order)
-                if (directoriesFirst.isChecked != viewModel.sortOptions.isDirectoriesFirst) {
-                    viewModel.setSortDirectoriesFirst(directoriesFirst.isChecked)
-                }
+                val options = FileSortOptions(
+                    criteria.indices.firstOrNull { radios[it].isChecked }?.let { criteria[it].first } ?: sort.by,
+                    if (descending.isChecked) Order.DESCENDING else Order.ASCENDING, directoriesFirst.isChecked
+                )
+                val newScope = SortScope.values().getOrNull(scopeGroup.checkedRadioButtonId - SORT_SCOPE_ID_BASE) ?: scope
+                if (options != sort || newScope != scope) viewModel.setSort(options, newScope)
                 if (symbolsAndLatinFirst.isChecked != Settings.FILE_LIST_SORT_SYMBOLS_LATIN_FIRST.valueCompat) {
                     Settings.FILE_LIST_SORT_SYMBOLS_LATIN_FIRST.putValue(symbolsAndLatinFirst.isChecked)
                 }
@@ -3549,6 +3559,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 SigningKeys.findKeyFor(java.io.File(pathString)) != null))
         ) {
             SigningKeys.showImportDialog(requireActivity(), java.io.File(pathString))
+            return
+        }
+        if (!file.attributes.isDirectory && !file.path.isArchivePath && file.path.isLinuxPath && KeystoreFile.isKeystore(fileName) &&
+            java.io.File(pathString).canRead()
+        ) {
+            SigningKeyDialogs.importKeystore(requireActivity(), java.io.File(pathString))
             return
         }
         if (file.attributes.isDirectory) {
@@ -5158,6 +5174,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         private const val VIEW_TYPE_ID_BASE = 1000
         private const val SORT_BY_ID_BASE = 1200
         private const val SORT_SYMBOLS_LATIN_FIRST_ID = 1210
+        private const val SORT_SCOPE_ID_BASE = 1220
         private const val VIEW_SCOPE_FOLDER_ID = 1100
         private const val VIEW_SCOPE_ALL_ID = 1101
         private const val ACTION_VIEW_DOWNLOADS =

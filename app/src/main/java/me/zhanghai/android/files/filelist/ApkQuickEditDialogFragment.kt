@@ -102,6 +102,15 @@ class ApkQuickEditDialogFragment : AppCompatDialogFragment() {
         val actvTargetSdk = view.findViewById<MaterialAutoCompleteTextView>(R.id.actvTargetSdk)
         val actvInstallLocation = view.findViewById<MaterialAutoCompleteTextView>(R.id.actvInstallLocation)
         val cbAutoSign = view.findViewById<MaterialCheckBox>(R.id.cbAutoSign)
+        val tvSigningKey = view.findViewById<TextView>(R.id.tvSigningKey)
+        fun showSigningKey() {
+            if (isAdded) tvSigningKey.text = getString(R.string.om_sign_key_current, SigningKeyDialogs.currentName(requireActivity()))
+        }
+        showSigningKey()
+        tvSigningKey.setOnClickListener { SigningKeyDialogs.show(requireActivity()) { showSigningKey() } }
+        cbAutoSign.setOnCheckedChangeListener { _, isChecked -> tvSigningKey.isVisible = isChecked }
+        val cbRenameInCode = view.findViewById<MaterialCheckBox>(R.id.cbRenameInCode)
+        cbRenameInCode.isVisible = args.clone
         val cbDebuggable = view.findViewById<MaterialCheckBox>(R.id.cbDebuggable)
         val cbExtractNativeLibs = view.findViewById<MaterialCheckBox>(R.id.cbExtractNativeLibs)
 
@@ -299,6 +308,7 @@ class ApkQuickEditDialogFragment : AppCompatDialogFragment() {
                                 counter++
                             }
 
+                            var codeFailed = 0
                             val options = ApkQuickEditEngine.QuickEditOptions(
                                 appName = newAppName,
                                 packageName = newPackage.takeIf { it.isNotBlank() },
@@ -311,7 +321,9 @@ class ApkQuickEditDialogFragment : AppCompatDialogFragment() {
                                 debuggable = cbDebuggable.isChecked,
                                 extractNativeLibs = cbExtractNativeLibs.isChecked,
                                 autoSign = autoSign,
-                                signingScheme = ApkSignerHelper.SignScheme.V1_AND_V2
+                                signingScheme = ApkSignerHelper.SignScheme.V1_AND_V2,
+                                renameInCode = cbRenameInCode.isChecked,
+                                onCodeFailed = { codeFailed = it }
                             )
 
                             SdCardAccess.writing(outputApk) { output ->
@@ -330,6 +342,9 @@ class ApkQuickEditDialogFragment : AppCompatDialogFragment() {
                                 if (!hostActivity.isUiAlive) return@withContext
 
                                 (hostActivity as? FileListActivity)?.activeFragment?.reload()
+                                if (codeFailed > 0) {
+                                    Toast.makeText(hostActivity, hostActivity.getString(R.string.om_apk_code_not_renamed, codeFailed), Toast.LENGTH_LONG).show()
+                                }
 
                                 val rootLayout = hostActivity.findViewById<View>(android.R.id.content)
                                 if (rootLayout != null) {

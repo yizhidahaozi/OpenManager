@@ -167,6 +167,16 @@ class FileListViewModel(isRightPanel: Boolean = false) : ViewModel() {
     val sortOptionsOrDefault: FileSortOptions
         get() = _sortOptionsLiveData.value ?: globalSortOptionsLiveData.valueCompat
 
+    val sortScope: SortScope
+        get() = _sortOptionsLiveData.scope
+
+    fun setSort(options: FileSortOptions, scope: SortScope) {
+        val isForFolder = sortScope == SortScope.FOLDER
+        // "Only this folder" also keeps its view.
+        if (isForFolder != (scope == SortScope.FOLDER)) isViewSortPathSpecific = !isForFolder
+        _sortOptionsLiveData.put(options, scope)
+    }
+
     fun setSortBy(by: By) = _sortOptionsLiveData.putBy(by)
 
     fun setSortOrder(order: Order) = _sortOptionsLiveData.putOrder(order)

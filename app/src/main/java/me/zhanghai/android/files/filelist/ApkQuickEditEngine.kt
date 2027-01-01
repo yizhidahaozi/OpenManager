@@ -23,12 +23,15 @@ object ApkQuickEditEngine {
     const val ATTR_READ_PERMISSION = 0x01010007
     const val ATTR_WRITE_PERMISSION = 0x01010008
     const val ATTR_SHARED_USER_ID = 0x0101000b
+    const val ATTR_PROCESS = 0x01010011
     const val ATTR_TASK_AFFINITY = 0x01010012
     const val ATTR_AUTHORITIES = 0x01010018
     const val ATTR_TARGET_ACTIVITY = 0x01010202
     const val ATTR_SHARED_USER_LABEL = 0x01010261
     const val ATTR_BACKUP_AGENT = 0x0101027f
     const val ATTR_INSTALL_LOCATION = 0x010102b7
+    const val ATTR_PARENT_ACTIVITY_NAME = 0x010103a7
+    const val ATTR_APP_COMPONENT_FACTORY = 0x0101057a
 
     data class QuickEditInfo(
         val appName: String,
@@ -55,7 +58,11 @@ object ApkQuickEditEngine {
         val debuggable: Boolean? = null,
         val extractNativeLibs: Boolean? = null,
         val autoSign: Boolean = true,
-        val signingScheme: ApkSignerHelper.SignScheme = ApkSignerHelper.SignScheme.V1_AND_V2
+        val signingScheme: ApkSignerHelper.SignScheme = ApkSignerHelper.SignScheme.V1_AND_V2,
+        /** With another package, the code and the resources are told too, and not only the manifest. */
+        val renameInCode: Boolean = true,
+        /** How many DEX files could not be told. */
+        val onCodeFailed: (Int) -> Unit = {}
     )
 
     @Throws(Exception::class)
@@ -137,6 +144,7 @@ object ApkQuickEditEngine {
         }
 
         var knownMinSdk: Int? = options.minSdkVersion
+        val workDir = ClonedNames.WorkDir()
         try {
             ResChunkSanitizer.loadApkModule(inputApk).use { module ->
                 val manifest = module.androidManifest
@@ -149,7 +157,11 @@ object ApkQuickEditEngine {
                 val newPackage = options.packageName?.trim()?.takeIf { it.isNotEmpty() }
 
                 if (newPackage != null && newPackage != oldPackage) {
-                    clonePackageInManifest(module, manifest, oldPackage, newPackage)
+                    val names = clonePackageInManifest(module, manifest, oldPackage, newPackage)
+                    if (options.renameInCode && oldPackage.isNotEmpty()) {
+                        onProgress?.invoke(localizedText(R.string.om_prog_renaming_code, "Adapting the code…"))
+                        names.apply(module, workDir.file).let { if (it > 0) options.onCodeFailed(it) }
+                    }
                 } else if (newPackage != null) {
                     manifest.packageName = newPackage
                 }
@@ -251,6 +263,7 @@ object ApkQuickEditEngine {
                 return unsignedFile
             }
         } finally {
+            workDir.close()
             if (options.autoSign && unsignedFile.exists()) {
                 unsignedFile.delete()
             }
@@ -262,7 +275,8 @@ object ApkQuickEditEngine {
         manifest: AndroidManifestBlock,
         oldPackage: String,
         newPackage: String
-    ) {
+    ): ClonedNames {
+        val names = ClonedNames(oldPackage, newPackage)
         if (oldPackage.isNotEmpty()) {
             // 1. Expand relative component class names (.MainActivity -> oldPackage.MainActivity) BEFORE changing package
             try {
@@ -274,7 +288,9 @@ object ApkQuickEditEngine {
                 val classAttrTargets = listOf(
                     ATTR_TARGET_ACTIVITY to "targetActivity",
                     ATTR_BACKUP_AGENT to "backupAgent",
-                    ATTR_MANAGE_SPACE_ACTIVITY to "manageSpaceActivity"
+                    ATTR_MANAGE_SPACE_ACTIVITY to "manageSpaceActivity",
+                    ATTR_PARENT_ACTIVITY_NAME to "parentActivityName",
+                    ATTR_APP_COMPONENT_FACTORY to "appComponentFactory"
                 )
                 val componentTags = setOf(
                     "application", "activity", "activity-alias", "service", "receiver", "provider"
@@ -306,6 +322,7 @@ object ApkQuickEditEngine {
                     if (newPerm != oldPerm) {
                         nameAttr.setValueAsString(newPerm)
                         renamedPermissions[oldPerm] = newPerm
+                        names.add(oldPerm, newPerm)
                     }
                 }
 
@@ -329,7 +346,10 @@ object ApkQuickEditEngine {
                     findAttr(el, ATTR_WRITE_PERMISSION, "writePermission")?.let {
                         rewritePermissionAttr(module, it, oldPackage, newPackage, renamedPermissions)
                     }
-                    findAttr(el, ATTR_TASK_AFFINITY, "taskAffinity")?.let { attr ->
+                    // Also the processes: many apps only start in the one with the name of the app.
+                    listOfNotNull(
+                        findAttr(el, ATTR_TASK_AFFINITY, "taskAffinity"), findAttr(el, ATTR_PROCESS, "process")
+                    ).forEach { attr ->
                         val cur = resolveAttrString(module, attr)
                         if (cur != null) {
                             val updated = when {
@@ -362,7 +382,7 @@ object ApkQuickEditEngine {
                                 auth.contains(oldPackage) -> auth.replace(oldPackage, newPackage)
                                 !auth.contains(newPackage) -> "$newPackage.provider.$auth"
                                 else -> auth
-                            }
+                            }.also { names.add(auth, it) }
                         }
                         .joinToString(";")
                     if (rewritten.isNotEmpty() && rewritten != rawAuth) {
@@ -374,6 +394,7 @@ object ApkQuickEditEngine {
 
         // 5. Set the new package name last
         manifest.packageName = newPackage
+        return names
     }
 
     private fun findAttr(el: ResXmlElement, resId: Int, fallbackName: String): ResXmlAttribute? =

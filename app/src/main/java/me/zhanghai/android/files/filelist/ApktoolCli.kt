@@ -310,7 +310,7 @@ object ApktoolCli {
 
     private fun runSignDirect(inFile: File, outFile: File) {
         try {
-            val (privateKey, cert) = ApkSignerHelper.getTestKeyPair()
+            val (privateKey, cert) = ApkSignerHelper.getDefaultKeyPair()
             val signerConfig = com.android.apksig.ApkSigner.SignerConfig.Builder(
                 "CERT",
                 privateKey,

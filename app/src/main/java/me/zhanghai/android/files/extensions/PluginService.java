@@ -27,6 +27,12 @@ public interface PluginService {
     interface Host {
         Context context();
 
+        /**
+         * For a service that only waits most of the time (see {@link OmPluginCode#rests}): the phone
+         * and its Wi-Fi are kept awake from true to false. The others always have them awake.
+         */
+        void awake(boolean isAwake);
+
         /** The text of its notification. */
         void status(String text);
 
@@ -36,5 +42,8 @@ public interface PluginService {
          * nobody answers.
          */
         int ask(String title, String text, String more) throws InterruptedException;
+
+        /** The same with its own words for yes and for no; without {@code no}, it is only to be read. */
+        int ask(String title, String text, String more, String yes, String no) throws InterruptedException;
     }
 }

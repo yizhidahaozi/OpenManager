@@ -6,12 +6,12 @@
 package me.zhanghai.android.files.filelist
 
 import me.zhanghai.android.files.provider.linux.SdCardAccess
-import me.zhanghai.android.files.provider.sftp.client.SecurityProviderHelper
 import android.app.Activity
 import androidx.annotation.StringRes
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import me.zhanghai.android.files.app.application
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
@@ -57,7 +57,6 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.math.BigInteger
 import java.security.KeyPairGenerator
-import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.cert.X509Certificate
@@ -102,9 +101,26 @@ object ApkSignerHelper {
         return "${fileName}_signed.apk"
     }
 
+    /** The automatic key: the same one always, or Android would not update what it signed before. */
     @Synchronized
     fun getTestKeyPair(): Pair<PrivateKey, X509Certificate> {
         cachedKeyPair?.let { return it }
+        val context = applicationOrNull()
+        return (if (context != null) SigningKeys.automatic(context, ::createKeyPair) else createKeyPair()).also { cachedKeyPair = it }
+    }
+
+    /** What is signed without asking is signed with the key of the person, if there is one. */
+    fun getDefaultKeyPair(): Pair<PrivateKey, X509Certificate> =
+        applicationOrNull()?.let { SigningKeys.selected(it) }?.let { it.privateKey to it.certificate } ?: getTestKeyPair()
+
+    /** There is none in the unit tests. */
+    private fun applicationOrNull(): Context? = try {
+        application
+    } catch (_: UninitializedPropertyAccessException) {
+        null
+    }
+
+    private fun createKeyPair(): Pair<PrivateKey, X509Certificate> {
         val kpg = KeyPairGenerator.getInstance("RSA")
         kpg.initialize(2048)
         val kp = kpg.generateKeyPair()
@@ -119,9 +135,7 @@ object ApkSignerHelper {
         val signer = JcaContentSignerBuilder("SHA256withRSA").build(kp.private)
         val certHolder = certBuilder.build(signer)
         val cert = JcaX509CertificateConverter().getCertificate(certHolder)
-        val pair = Pair(kp.private, cert)
-        cachedKeyPair = pair
-        return pair
+        return Pair(kp.private, cert)
     }
 
     fun loadCustomKeystore(
@@ -130,29 +144,7 @@ object ApkSignerHelper {
         alias: String,
         keyPass: String
     ): Pair<PrivateKey, X509Certificate> {
-        val types = mutableListOf("PKCS12", "JKS", "BKS")
-
-        var lastException: Exception? = null
-        for (ksType in types.distinct()) {
-            try {
-                val ks = try {
-                    if (ksType == "BKS") {
-                        try { run { SecurityProviderHelper.ensureInitialized(); KeyStore.getInstance("BKS", "BC") } } catch (_: Throwable) { KeyStore.getInstance("BKS") }
-                    } else {
-                        KeyStore.getInstance(ksType)
-                    }
-                } catch (_: Throwable) {
-                    continue
-                }
-                FileInputStream(file).use { ks.load(it, storePass.toCharArray()) }
-                val privateKey = ks.getKey(alias, keyPass.toCharArray()) as? PrivateKey ?: continue
-                val cert = ks.getCertificate(alias) as? X509Certificate ?: continue
-                return Pair(privateKey, cert)
-            } catch (e: Exception) {
-                lastException = e
-            }
-        }
-        throw lastException ?: IllegalArgumentException("Private key or certificate not found for alias: $alias")
+        return KeystoreFile.open(file.readBytes(), storePass).key(alias, keyPass.ifEmpty { storePass })
     }
 
     /** The min SDK apksig falls back to when an APK's manifest cannot tell it (Lollipop). */
@@ -171,7 +163,7 @@ object ApkSignerHelper {
         customKey: Pair<PrivateKey, X509Certificate>? = null,
         minSdkHint: Int? = null
     ) {
-        val (privateKey, cert) = customKey ?: getTestKeyPair()
+        val (privateKey, cert) = customKey ?: getDefaultKeyPair()
         try {
             signWith(inputFile, outputFile, scheme, privateKey, cert, null)
         } catch (e: MinSdkVersionException) {
@@ -230,7 +222,7 @@ object ApkSignerHelper {
         scheme: SignScheme = SignScheme.V1_AND_V2,
         customKey: Pair<PrivateKey, X509Certificate>? = null
     ): Int {
-        val keyPair = customKey ?: getTestKeyPair()
+        val keyPair = customKey ?: getDefaultKeyPair()
         val workParent = outputBundle.parentFile ?: inputBundle.parentFile ?: File(".")
         val workDir = File(workParent, ".om_sign_bundle_${System.currentTimeMillis()}_${System.nanoTime()}")
         workDir.mkdirs()
@@ -359,6 +351,8 @@ object ApkSignerHelper {
         val editKeyAlias = view.findViewById<EditText>(R.id.editKeyAlias)
         val editKeyPass = view.findViewById<EditText>(R.id.editKeyPass)
 
+        val cbRememberKey = view.findViewById<CheckBox>(R.id.cbRememberKey)
+        cbRememberKey.setTextColor(rbKeyCustom.textColors)
         val cbOverwrite = view.findViewById<CheckBox>(R.id.cbOverwrite)
         val btnCancelSign = view.findViewById<Button>(R.id.btnCancelSign)
         val btnConfirmSign = view.findViewById<Button>(R.id.btnConfirmSign)
@@ -465,6 +459,7 @@ object ApkSignerHelper {
                 customKeyAlias = customKeyAlias,
                 customKeyPass = customKeyPass,
                 importedKey = if (useImported) imported!!.privateKey to imported.certificate else null,
+                rememberKey = cbRememberKey.isChecked,
                 onComplete = onComplete
             )
         }
@@ -543,6 +538,7 @@ object ApkSignerHelper {
         customKeyAlias: String,
         customKeyPass: String,
         importedKey: Pair<PrivateKey, X509Certificate>? = null,
+        rememberKey: Boolean = false,
         onComplete: ((Path?) -> Unit)?
     ) {
         val parentDir = apkPath.parent ?: Paths.get("/storage/emulated/0/Download")
@@ -568,7 +564,9 @@ object ApkSignerHelper {
                     if (!kf.exists() || !kf.canRead()) {
                         throw IllegalArgumentException("No se puede leer el archivo KeyStore:\n$customKeyPath")
                     }
-                    loadCustomKeystore(kf, customKeyStorePass, customKeyAlias, customKeyPass)
+                    loadCustomKeystore(kf, customKeyStorePass, customKeyAlias, customKeyPass).also { (privateKey, certificate) ->
+                        if (rememberKey) SigningKeys.save(appContext, "${kf.nameWithoutExtension} ($customKeyAlias).jks", privateKey, certificate)
+                    }
                 } else {
                     getTestKeyPair()
                 }

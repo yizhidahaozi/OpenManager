@@ -12241,8 +12241,8 @@ adb shell am start -W -n "$MAIN" >/dev/null 2>&1; sleep 3
 demo_bg store; sleep 6
 if st=$(find_text "Store"); then adb shell input tap $st; sleep 3; fi
 store_sizes=""
-# Slow and with overlap: a fling skips cards.
-for i in 1 2 3 4 5 6 7 8 9; do
+# Slow and with overlap: a fling skips cards. Enough for a store that grows.
+for i in $(seq 1 16); do
     find_contains "takes up" >/dev/null || true
     [ "$i" = 3 ] && shot 53d_store_sizes
     store_sizes="$store_sizes

@@ -23,6 +23,8 @@
     <!-- Optional, asked for by the button that creates a hotspot in Browser access: until Android 12
          that needs the location permission, which is not used for anything else. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- The LocalSend plugin: devices of the network announce themselves to all of it. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission
         android:name="android.permission.ACCESS_FINE_LOCATION"
         android:maxSdkVersion="32" />

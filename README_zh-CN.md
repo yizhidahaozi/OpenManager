@@ -189,6 +189,8 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 | **Il2Cpp Dumper (Rodroid)** | 查看 Unity 游戏的类、字段和方法 | `il2cpp` |
 | **Lua 5.4** | 运行 `.lua` 脚本和 Lua 控制台 | `lua`, `luac` |
 | **MCP server** | 让 AI 助手（Claude Code、OpenCode……）使用 OpenManager 的工具操作手机，权限由你决定 | |
+| **LocalSend** | 在局域网内收发文件、文件夹和文字，对方设备使用 LocalSend 即可 | |
+| **OM Music** | 登录或不登录均可使用的 YouTube Music，可下载后离线收听 | |
 | **Key Attestation Checker** | 查看手机安全芯片的 Bootloader 状态、安全级别和证书 | |
 | **Run Python** | 从文件列表运行 `.py` | |
 | **翻译** | 翻译编辑器中选中的文本，可免费使用或使用自己的 API | |

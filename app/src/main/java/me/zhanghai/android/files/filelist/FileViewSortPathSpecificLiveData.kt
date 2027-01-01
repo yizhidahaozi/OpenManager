@@ -21,6 +21,7 @@ class FileViewSortPathSpecificLiveData(
 ) : MediatorLiveData<Boolean>() {
     private lateinit var pathViewTypeLiveData: SettingLiveData<FileViewType?>
     private lateinit var pathSortOptionsLiveData: SettingLiveData<FileSortOptions?>
+    private lateinit var path: Path
 
     private fun loadValue() {
         val value = pathViewTypeLiveData.value != null || pathSortOptionsLiveData.value != null
@@ -35,7 +36,7 @@ class FileViewSortPathSpecificLiveData(
                 pathViewTypeLiveData.putValue(Settings.FILE_LIST_VIEW_TYPE.valueCompat)
             }
             if (pathSortOptionsLiveData.value == null) {
-                pathSortOptionsLiveData.putValue(globalSortOptionsLiveData.valueCompat)
+                pathSortOptionsLiveData.putValue(SubfolderSort.find(path)?.second ?: globalSortOptionsLiveData.valueCompat)
             }
         } else {
             if (pathViewTypeLiveData.value != null) {
@@ -55,6 +56,7 @@ class FileViewSortPathSpecificLiveData(
             if (this::pathSortOptionsLiveData.isInitialized) {
                 removeSource(pathSortOptionsLiveData)
             }
+            this.path = path
             pathViewTypeLiveData = PathSettings.getFileListViewType(path)
             pathSortOptionsLiveData = PathSettings.getFileListSortOptions(path)
             addSource(pathViewTypeLiveData) { loadValue() }

@@ -8,4 +8,23 @@
     <string name="om_tools_none_hidden">No hay herramientas ocultas. Mantén pulsada una para ocultarla.</string>
     <string name="om_tools_restore_title">¿Volver a mostrar estas herramientas?</string>
     <string name="om_tools_restore">Restablecer</string>
+    <string name="om_plugin_send_with_format">Enviar con %1$s</string>
+    <string name="om_job_total">Total</string>
+    <string name="om_sort_scope_subfolders">Esta carpeta y sus subcarpetas</string>
+    <string name="om_prog_renaming_code">Adaptando el código…</string>
+    <string name="om_sign_key_title">Firma de los APK</string>
+    <string name="om_sign_key_automatic">Automática</string>
+    <string name="om_sign_key_current">Firma: %1$s</string>
+    <string name="om_sign_key_summary">%1$s. Se usa al clonar, editar y firmar APK.</string>
+    <string name="om_sign_key_import">Importar…</string>
+    <string name="om_sign_key_import_message">%1$s\n\nLa clave se guarda dentro de OpenManager y se usa a partir de ahora. Las contraseñas no se guardan.</string>
+    <string name="om_sign_key_pass_if_other">Solo si es otra distinta</string>
+    <string name="om_sign_key_wrong_password">Contraseña incorrecta</string>
+    <string name="om_sign_key_not_one">Este archivo no tiene ninguna clave de firma</string>
+    <string name="om_sign_key_choose_both">Elige a la vez el .pk8 y su certificado (.x509.pem)</string>
+    <string name="om_sign_key_remove">Quitar</string>
+    <string name="om_sign_key_remove_message">Se quitará «%1$s» de OpenManager. Sin el archivo original no podrás actualizar las apps firmadas con ella.</string>
+    <string name="om_sign_key_remember">Usar siempre esta clave, sin volver a escribirla</string>
+    <string name="om_apk_rename_in_code">Cambiar el nombre también en el código y los recursos (se cierran menos apps)</string>
+    <string name="om_apk_code_not_renamed">No se pudieron adaptar %1$d archivos de código: la copia puede cerrarse al abrirla</string>
 </resources>

@@ -8,4 +8,23 @@
     <string name="om_tools_none_hidden">Скрытых инструментов нет. Удерживайте инструмент, чтобы скрыть его.</string>
     <string name="om_tools_restore_title">Снова показать эти инструменты?</string>
     <string name="om_tools_restore">Восстановить</string>
+    <string name="om_plugin_send_with_format">Отправить через %1$s</string>
+    <string name="om_job_total">Всего</string>
+    <string name="om_sort_scope_subfolders">Эта папка и все вложенные</string>
+    <string name="om_prog_renaming_code">Адаптация кода…</string>
+    <string name="om_sign_key_title">Подпись APK</string>
+    <string name="om_sign_key_automatic">Автоматическая</string>
+    <string name="om_sign_key_current">Подпись: %1$s</string>
+    <string name="om_sign_key_summary">%1$s. Используется при клонировании, изменении и подписи APK.</string>
+    <string name="om_sign_key_import">Импорт…</string>
+    <string name="om_sign_key_import_message">%1$s\n\nКлюч сохранится внутри OpenManager и будет использоваться дальше. Пароли не сохраняются.</string>
+    <string name="om_sign_key_pass_if_other">Только если он другой</string>
+    <string name="om_sign_key_wrong_password">Неверный пароль</string>
+    <string name="om_sign_key_not_one">В этом файле нет ключа подписи</string>
+    <string name="om_sign_key_choose_both">Выберите вместе .pk8 и его сертификат (.x509.pem)</string>
+    <string name="om_sign_key_remove">Удалить</string>
+    <string name="om_sign_key_remove_message">«%1$s» будет удалена из OpenManager. Без исходного файла приложения с этой подписью нельзя будет обновить.</string>
+    <string name="om_sign_key_remember">Всегда использовать этот ключ, не вводя его снова</string>
+    <string name="om_apk_rename_in_code">Менять имя также в коде и ресурсах (меньше сбоев)</string>
+    <string name="om_apk_code_not_renamed">Не удалось адаптировать файлы кода (%1$d): клон может закрываться при запуске</string>
 </resources>

@@ -326,6 +326,15 @@
                 android:textColor="#FFFFFF"
                 android:textSize="12sp"
                 android:singleLine="true" />
+
+            <CheckBox
+                android:id="@+id/cbRememberKey"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/om_sign_key_remember"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Overwrite original APK checkbox -->

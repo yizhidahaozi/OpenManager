@@ -24,13 +24,14 @@ class FileSortOptionsLiveData(
     private val globalLiveData: SettingLiveData<FileSortOptions> = Settings.FILE_LIST_SORT_OPTIONS
 ) : MediatorLiveData<FileSortOptions>() {
     private lateinit var pathSortOptionsLiveData: SettingLiveData<FileSortOptions?>
+    private lateinit var path: Path
 
     private fun loadValue() {
         if (!this::pathSortOptionsLiveData.isInitialized) {
             // Not yet initialized.
             return
         }
-        val value = pathSortOptionsLiveData.value ?: globalLiveData.valueCompat
+        val value = pathSortOptionsLiveData.value ?: SubfolderSort.find(path)?.second ?: globalLiveData.valueCompat
         if (this.value != value) {
             this.value = value
         }
@@ -52,16 +53,46 @@ class FileSortOptionsLiveData(
         if (pathSortOptionsLiveData.value != null) {
             pathSortOptionsLiveData.putValue(value)
         } else {
-            globalLiveData.putValue(value)
+            val rule = SubfolderSort.find(path)
+            if (rule != null) SubfolderSort.put(rule.first, value) else globalLiveData.putValue(value)
+        }
+    }
+
+    /** What the order of this folder is for. */
+    val scope: SortScope
+        get() = when {
+            pathSortOptionsLiveData.value != null -> SortScope.FOLDER
+            SubfolderSort.find(path) != null -> SortScope.SUBFOLDERS
+            else -> SortScope.ALL
+        }
+
+    /** What [path] had of its own is not in the way of the new order any more. */
+    fun put(value: FileSortOptions, scope: SortScope) {
+        when (scope) {
+            SortScope.FOLDER -> {
+                pathSortOptionsLiveData.putValue(value)
+                SubfolderSort.remove(path)
+            }
+            SortScope.SUBFOLDERS -> {
+                SubfolderSort.put(path, value)
+                pathSortOptionsLiveData.putValue(null)
+            }
+            SortScope.ALL -> {
+                globalLiveData.putValue(value)
+                SubfolderSort.removeAbove(path)
+                pathSortOptionsLiveData.putValue(null)
+            }
         }
     }
 
     init {
         addSource(globalLiveData) { loadValue() }
+        addSource(SubfolderSort.rules) { loadValue() }
         addSource(pathLiveData) { path: Path ->
             if (this::pathSortOptionsLiveData.isInitialized) {
                 removeSource(pathSortOptionsLiveData)
             }
+            this.path = path
             pathSortOptionsLiveData = PathSettings.getFileListSortOptions(path)
             addSource(pathSortOptionsLiveData) { loadValue() }
         }

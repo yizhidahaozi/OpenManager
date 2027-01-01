@@ -195,6 +195,8 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 | **Il2Cpp Dumper (Rodroid)** | Clases, campos y métodos de los juegos hechos con Unity | `il2cpp` |
 | **Lua 5.4** | Scripts `.lua` y consola de Lua | `lua`, `luac` |
 | **MCP server** | Un asistente de IA (Claude Code, OpenCode…) trabaja con el teléfono usando las herramientas de OpenManager, con los permisos que tú le des | |
+| **LocalSend** | Envía y recibe archivos, carpetas y textos en tu red local, con LocalSend en el otro equipo | |
+| **OM Music** | YouTube Music con tu cuenta o sin ella, con descargas para escuchar sin conexión | |
 | **Key Attestation Checker** | Bootloader, nivel de seguridad y certificados del chip del teléfono | |
 | **Run Python** | Ejecuta un `.py` desde la lista de archivos | |
 | **Traductor** | Traduce el texto que selecciones en el editor, gratis o con tu propia API | |

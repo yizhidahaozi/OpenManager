@@ -49,7 +49,7 @@ object OmPluginPrompter {
     private const val EXTRA_ID = "id"
     private const val EXTRA_ANSWER = "answer"
 
-    private class Question(val id: Long, val manifest: OmPluginManifest, val title: String, val text: String, val more: String?) {
+    private class Question(val id: Long, val manifest: OmPluginManifest, val title: String, val text: String, val more: String?, val yes: String, val no: String?) {
         private val latch = CountDownLatch(1)
         @Volatile
         private var answer = PluginService.NO
@@ -73,9 +73,9 @@ object OmPluginPrompter {
     private var current: Question? = null
     private var screen: WeakReference<OmPluginScreenActivity>? = null
 
-    fun ask(context: Context, manifest: OmPluginManifest, title: String, text: String, more: String?): Int {
+    fun ask(context: Context, manifest: OmPluginManifest, title: String, text: String, more: String?, yes: String, no: String?): Int {
         turn.lockInterruptibly()
-        val question = Question(++lastId, manifest, title, text, more)
+        val question = Question(++lastId, manifest, title, text, more, yes, no)
         try {
             current = question
             handler.post {
@@ -121,8 +121,8 @@ object OmPluginPrompter {
             .setTitle(question.title)
             .setMessage(question.text)
             .setCancelable(false)
-            .setNegativeButton(R.string.om_guard_block) { _, _ -> question.answer(PluginService.NO) }
-            .setPositiveButton(R.string.om_guard_allow) { _, _ -> question.answer(PluginService.YES) }
+            .setPositiveButton(question.yes) { _, _ -> question.answer(PluginService.YES) }
+            .apply { question.no?.let { setNegativeButton(it) { _, _ -> question.answer(PluginService.NO) } } }
             .apply { question.more?.let { setNeutralButton(it) { _, _ -> question.answer(PluginService.MORE) } } }
             .show()
     }
@@ -150,8 +150,8 @@ object OmPluginPrompter {
             .setStyle(NotificationCompat.BigTextStyle().bigText(question.text))
             .setContentIntent(PendingIntent.getActivity(context, 51, open, flags))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .addAction(action(PluginService.NO, context.getString(R.string.om_guard_block), R.drawable.close_icon_white_24dp))
-            .addAction(action(PluginService.YES, context.getString(R.string.om_guard_allow), R.drawable.check_icon_control_normal_24dp))
+            .apply { question.no?.let { addAction(action(PluginService.NO, it, R.drawable.close_icon_white_24dp)) } }
+            .addAction(action(PluginService.YES, question.yes, R.drawable.check_icon_control_normal_24dp))
             .apply { question.more?.let { addAction(action(PluginService.MORE, it, R.drawable.check_icon_control_normal_24dp)) } }
             .setTimeoutAfter(TIMEOUT_SECONDS * 1000)
             .build()

@@ -28,13 +28,15 @@ object OmPluginCode {
     const val KEY_ATTESTATION = "key_attestation"
     const val MCP = "mcp"
     const val MUSIC = "music"
+    const val LOCALSEND = "localsend"
 
     /** The SHA-256 of the [FILE_NAME] that this version of the app was tested with. */
     internal var trusted: Map<String, String> = mapOf(
         JAVA_TOOLS to "b02933769b0dce8c18e50ae5db94a0555aa02082fed627a69684342e0b6213b7",
         KEY_ATTESTATION to "86517e3a351d604f43a8b311144e68732c2901f4ac7326a8daba6fa8ac01ffdb",
         MCP to "f3ee799fa40183f025e60a57e6dc47600d6c4547a0034147d56c0c19b96ab9d9",
-        MUSIC to "a1daf6f50737a3403510f36bbb5d0564242cc06f102c0885fb1d86d0cead4d33"
+        MUSIC to "a1daf6f50737a3403510f36bbb5d0564242cc06f102c0885fb1d86d0cead4d33",
+        LOCALSEND to "d4ba436d67d2555b97ec2f1bab989ba11e65112e93dedc913caa1818d3d32362"
     )
 
     /** The class in it that the app starts from: a [PluginScreen] for the ones of [SCREENS]. */
@@ -42,12 +44,16 @@ object OmPluginCode {
         JAVA_TOOLS to "me.zhanghai.android.files.javatools.JavaToolsImpl",
         KEY_ATTESTATION to "me.zhanghai.android.files.keyattestation.KeyAttestationScreen",
         MCP to "me.zhanghai.android.files.mcp.McpScreen",
-        MUSIC to "me.zhanghai.android.files.music.MusicScreen"
+        MUSIC to "me.zhanghai.android.files.music.MusicScreen",
+        LOCALSEND to "me.zhanghai.android.files.localsend.LocalSendScreen"
     )
-    private val SCREENS = setOf(KEY_ATTESTATION, MCP, MUSIC)
+    private val SCREENS = setOf(KEY_ATTESTATION, MCP, MUSIC, LOCALSEND)
 
     /** The [PluginService] of the ones that go on without a screen. */
-    private val SERVICES = mapOf(MCP to "me.zhanghai.android.files.mcp.McpService")
+    private val SERVICES = mapOf(
+        MCP to "me.zhanghai.android.files.mcp.McpService",
+        LOCALSEND to "me.zhanghai.android.files.localsend.LocalSendService"
+    )
 
     /** The plugin is a screen of its own: see [OmPluginScreenActivity]. */
     fun hasScreen(name: String): Boolean = name in SCREENS
@@ -55,8 +61,14 @@ object OmPluginCode {
     /** It goes on without a screen until it is stopped: see [OmPluginService]. */
     fun hasService(name: String): Boolean = name in SERVICES
 
+    /** Its service waits most of the time, and says itself when the phone has to be awake. */
+    fun rests(name: String): Boolean = name == LOCALSEND
+
+    /** Its screen takes the files that are chosen in the list: see [OmPluginScreenActivity.chosenFiles]. */
+    fun sendsFiles(name: String): Boolean = name == LOCALSEND
+
     /** What each one keeps out of its folder, in noBackupFilesDir: for the MCP server, who can connect. */
-    private val DATA = mapOf(MCP to listOf("om_mcp.json", "om_mcp.json.bak", "om_mcp.json.new", "om_mcp_log.jsonl"), MUSIC to listOf("om_music.json", "om_music.json.bak", "om_music.json.new", "om_music_lyrics"))
+    private val DATA = mapOf(MCP to listOf("om_mcp.json", "om_mcp.json.bak", "om_mcp.json.new", "om_mcp_log.jsonl"), MUSIC to listOf("om_music.json", "om_music.json.bak", "om_music.json.new", "om_music_lyrics"), LOCALSEND to listOf("om_localsend.json", "om_localsend.json.bak", "om_localsend.json.new", "om_localsend.key"))
 
     /** What it does while nobody looks: see [OnlineJob]. */
     private const val MUSIC_WORK = "me.zhanghai.android.files.music.MusicWork"

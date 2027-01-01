@@ -449,6 +449,11 @@
             android:summary="@string/settings_sort_file_menu_summary"
             app:iconSpaceReserved="true" />
 
+        <Preference
+            android:key="@string/pref_key_signing_key"
+            android:title="@string/om_sign_key_title"
+            app:iconSpaceReserved="true" />
+
         <me.zhanghai.android.files.settings.StoragesPreference
             android:title="@string/settings_storages_title"
             android:summary="@string/settings_storages_summary_empty"

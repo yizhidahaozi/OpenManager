@@ -258,6 +258,7 @@
     <string-array name="pref_default_value_drawer_hidden_items" />
     <string name="pref_key_file_tools_hidden">key_file_tools_hidden</string>
     <string-array name="pref_default_value_file_tools_hidden" />
+    <string name="pref_key_signing_key">key_signing_key</string>
     <string name="pref_key_drawer_items">key_drawer_items</string>
     <string name="pref_default_value_apk_extract_dir"></string>
     <string name="pref_key_single_panel">key_single_panel</string>

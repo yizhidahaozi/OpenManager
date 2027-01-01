@@ -8,4 +8,23 @@
     <string name="om_tools_none_hidden">没有隐藏的工具。长按某个工具即可隐藏。</string>
     <string name="om_tools_restore_title">重新显示这些工具？</string>
     <string name="om_tools_restore">恢复</string>
+    <string name="om_plugin_send_with_format">用 %1$s 发送</string>
+    <string name="om_job_total">总计</string>
+    <string name="om_sort_scope_subfolders">此文件夹及其所有子文件夹</string>
+    <string name="om_prog_renaming_code">正在调整代码…</string>
+    <string name="om_sign_key_title">APK 签名密钥</string>
+    <string name="om_sign_key_automatic">自动</string>
+    <string name="om_sign_key_current">签名：%1$s</string>
+    <string name="om_sign_key_summary">%1$s。用于克隆、编辑和签名 APK。</string>
+    <string name="om_sign_key_import">导入…</string>
+    <string name="om_sign_key_import_message">%1$s\n\n密钥将保存在 OpenManager 内部，今后自动使用。密码不会被保存。</string>
+    <string name="om_sign_key_pass_if_other">仅在与上面不同时填写</string>
+    <string name="om_sign_key_wrong_password">密码错误</string>
+    <string name="om_sign_key_not_one">此文件中没有签名密钥</string>
+    <string name="om_sign_key_choose_both">请同时选择 .pk8 及其证书 (.x509.pem)</string>
+    <string name="om_sign_key_remove">移除</string>
+    <string name="om_sign_key_remove_message">将从 OpenManager 中移除“%1$s”。没有原始文件，将无法更新用它签名的应用。</string>
+    <string name="om_sign_key_remember">始终使用此密钥，无需再次输入</string>
+    <string name="om_apk_rename_in_code">同时修改代码和资源中的包名（减少闪退）</string>
+    <string name="om_apk_code_not_renamed">%1$d 个代码文件无法调整：克隆应用打开时可能闪退</string>
 </resources>

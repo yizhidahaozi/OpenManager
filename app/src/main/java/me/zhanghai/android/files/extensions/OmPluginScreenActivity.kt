@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.ChipGroup
+import java8.nio.file.Path
 import java8.nio.file.Paths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -168,6 +169,10 @@ class OmPluginScreenActivity : OmToolScreen() {
 
     companion object {
         private const val EXTRA_PLUGIN = "om.plugin"
+
+        /** What was chosen in the list to be sent; the screen takes it. Not in the intent, where many do not fit. */
+        @Volatile
+        var chosenFiles: List<Path> = emptyList()
 
         fun createIntent(context: Context, pluginId: String): Intent =
             Intent(context, OmPluginScreenActivity::class.java).putExtra(EXTRA_PLUGIN, pluginId)

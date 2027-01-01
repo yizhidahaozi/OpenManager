@@ -1,3 +1,29 @@
+# OpenManager v3.8.44: copias de apps que abren bien y tu propia firma
+
+### 👥 Clonar APK (#63)
+- **Se cierran menos apps clonadas.** El nombre nuevo se pone también en el código y en los recursos, no solo en el manifiesto. De 15 apps reales probadas, tres se cerraban al abrir la copia (DuckDuckGo, Nextcloud y Organic Maps) y ahora abren las 15.
+- Es una casilla del diálogo de clonar y viene marcada. Si alguna parte del código no se puede adaptar, se avisa. Las apps que comprueban su propia firma pueden seguir sin funcionar.
+
+### 🔑 Firma de los APK (#67)
+- **Importa tu clave una sola vez**: toca un `.jks`, `.keystore`, `.bks`, `.p12` o `.pfx`, escribe la contraseña y se usará al clonar, editar y firmar. Las contraseñas no se guardan.
+- **La firma que se va a usar se ve al clonar y editar**, y se cambia tocándola. También en Ajustes › «Firma de los APK», donde puedes importar, elegir y quitar claves.
+- **La firma automática ya es siempre la misma.** Antes cambiaba al reiniciar OpenManager y una copia nueva no podía actualizar la anterior. Las copias hechas con versiones anteriores hay que desinstalarlas una vez.
+
+# OpenManager v3.8.43: LocalSend y dos barras de progreso al copiar
+
+### 📡 LocalSend
+- **Plugin nuevo en la tienda: envía y recibe archivos, carpetas y textos en tu red local**, con [LocalSend](https://localsend.org) en el otro equipo: Android, iPhone, Windows, macOS o Linux. Se instala desde Plugins y Temas › Tienda y necesita Android 7 o posterior.
+- **Mantén pulsado lo que quieras enviar y elige «Enviar con LocalSend»**: sirve con varios archivos y carpetas, con lo que hay dentro de un ZIP y con lo que está en un servidor. El envío sigue aunque salgas de la pantalla.
+- **Recibir viene apagado.** Cuando lo activas, se te pregunta en cada envío antes de guardar nada, también desde la notificación; puedes poner un PIN. Mientras espera apenas gasta batería.
+- Va cifrado y directo de un equipo al otro, sin Internet, cuentas ni servidores. Es compatible con el protocolo de LocalSend, pero no está hecho por LocalSend.
+
+### 🔤 Ordenar (#66)
+- **«Aplicar a» con tres opciones** en «Ordenar y vista»: solo esta carpeta, **esta carpeta y sus subcarpetas**, o todas. Si una subcarpeta tiene su propio orden, se respeta.
+
+### 📂 Copiar y mover
+- **Dos barras al copiar carpetas:** la del archivo que se está copiando, con su nombre, y la del total. También al mover de un almacenamiento a otro.
+- **El aviso al mover carpetas dice lo que se ha movido.** Antes, cuando se movían al instante, decía «0 archivos (0 B)».
+
 # OpenManager v3.8.42: 7z con los nombres cifrados, fotos parecidas y propiedades de varias carpetas
 
 ### 🔐 7z con contraseña (#62)

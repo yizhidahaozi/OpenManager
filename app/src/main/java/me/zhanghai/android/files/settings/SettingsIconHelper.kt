@@ -249,6 +249,7 @@ object SettingsIconHelper {
             "key_file_swipe_left_to_right" -> IconSpec(R.drawable.check_icon_control_normal_24dp, COLOR_BLUE)
             "key_file_swipe_right_to_left" -> IconSpec(R.drawable.check_icon_control_normal_24dp, COLOR_PINK)
             "key_enable_input_box_favorites" -> IconSpec(R.drawable.bookmark_icon_white_24dp, COLOR_AMBER)
+            "key_signing_key" -> IconSpec(R.drawable.ic_keystore_key, COLOR_AMBER)
             "key_sort_file_menu" -> IconSpec(R.drawable.sort_icon_control_normal_24dp, COLOR_INDIGO)
             "key_native_extract" -> IconSpec(R.drawable.extract_icon_white_24dp, COLOR_ORANGE)
             "key_native_extract_root" -> IconSpec(R.drawable.ic_perf_bolt_24dp, COLOR_RED)

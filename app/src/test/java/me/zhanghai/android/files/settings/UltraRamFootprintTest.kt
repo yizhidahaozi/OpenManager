@@ -67,7 +67,7 @@ class UltraRamFootprintTest {
             "java/me/zhanghai/android/files/provider/sftp/client/Client.kt",
             "java/me/zhanghai/android/files/provider/sftp/client/Authentication.kt",
             "java/me/zhanghai/android/files/filelist/KeystoreGeneratorHelper.kt",
-            "java/me/zhanghai/android/files/filelist/ApkSignerHelper.kt"
+            "java/me/zhanghai/android/files/filelist/KeystoreFile.kt"
         )) {
             assertTrue(
                 "$path must register BouncyCastle before using it",

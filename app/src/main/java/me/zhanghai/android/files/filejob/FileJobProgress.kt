@@ -23,8 +23,20 @@ object FileJobProgress {
         val progress: Int,
         val indeterminate: Boolean,
         val cancellable: Boolean,
-        val startedAtMs: Long
+        val startedAtMs: Long,
+        /** The one of several files that is being copied now. */
+        val file: FileProgress? = null
     )
+
+    /** How far one file is, in thousandths. */
+    data class FileProgress(val name: String, val permille: Int) {
+        companion object {
+            const val MAX = 1000
+
+            fun of(name: String, done: Long, size: Long): FileProgress =
+                FileProgress(name, if (size <= 0) MAX else (done.coerceIn(0, size).toDouble() / size * MAX).toInt())
+        }
+    }
 
     /** How a job ended; [failed] when it threw. */
     data class Finished(
@@ -44,9 +56,12 @@ object FileJobProgress {
     private val startTimes = HashMap<Int, Long>()
 
     @Synchronized
-    fun update(jobId: Int, title: CharSequence, text: CharSequence?, max: Int, progress: Int, indeterminate: Boolean, cancellable: Boolean) {
+    fun update(
+        jobId: Int, title: CharSequence, text: CharSequence?, max: Int, progress: Int, indeterminate: Boolean, cancellable: Boolean,
+        file: FileProgress? = null
+    ) {
         val start = startTimes.getOrPut(jobId) { System.currentTimeMillis() }
-        _running.value = _running.value + (jobId to Progress(jobId, title, text, max, progress, indeterminate, cancellable, start))
+        _running.value = _running.value + (jobId to Progress(jobId, title, text, max, progress, indeterminate, cancellable, start, file))
     }
 
     @Synchronized

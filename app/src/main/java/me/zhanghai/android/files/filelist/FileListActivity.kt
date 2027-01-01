@@ -1142,10 +1142,13 @@ open class FileListActivity : AppActivity() {
         intent?.getStringExtra("DEMO_COPY_FROM")?.let { from ->
             val to = intent.getStringExtra("DEMO_COPY_TO") ?: return@let
             intent.removeExtra("DEMO_COPY_FROM")
-            val source = java8.nio.file.Paths.get(java.net.URI.create(from))
-            me.zhanghai.android.files.filejob.FileJobService.copy(
-                listOf(source), java8.nio.file.Paths.get(java.net.URI.create(to)), this
-            )
+            val sources = listOf(java8.nio.file.Paths.get(java.net.URI.create(from)))
+            val target = java8.nio.file.Paths.get(java.net.URI.create(to))
+            if (intent.getBooleanExtra("DEMO_COPY_MOVES", false)) {
+                me.zhanghai.android.files.filejob.FileJobService.move(sources, target, this)
+            } else {
+                me.zhanghai.android.files.filejob.FileJobService.copy(sources, target, this)
+            }
         }
         // E2E: extract a whole archive (the extract action of the file menu).
         intent?.getStringExtra("DEMO_EXTRACT")?.let { archive ->
@@ -4827,6 +4830,14 @@ open class FileListActivity : AppActivity() {
     private var jobDialogId: Int? = null
     private var jobDialogProgress: com.google.android.material.progressindicator.LinearProgressIndicator? = null
     private var jobDialogText: TextView? = null
+    private var jobDialogFile: JobDialogFile? = null
+
+    /** The part of the dialog for the file that is being copied, above the one for all of them. */
+    private class JobDialogFile(
+        val part: View,
+        val name: TextView,
+        val bar: com.google.android.material.progressindicator.LinearProgressIndicator
+    )
     private val hiddenJobs = mutableSetOf<Int>()
 
     /**
@@ -4897,6 +4908,26 @@ open class FileListActivity : AppActivity() {
                 addView(bar)
                 addView(text)
             }
+            val fileName = TextView(this).apply {
+                setSingleLine()
+                ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                setPadding(0, 0, 0, pad / 3)
+            }
+            val fileBar = com.google.android.material.progressindicator.LinearProgressIndicator(this).apply {
+                max = me.zhanghai.android.files.filejob.FileJobProgress.FileProgress.MAX
+            }
+            val filePart = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                isVisible = false
+                addView(fileName)
+                addView(fileBar)
+                addView(TextView(this@FileListActivity).apply {
+                    setText(R.string.om_job_total)
+                    setPadding(0, pad * 2 / 3, 0, pad / 3)
+                })
+            }
+            content.addView(filePart, 0)
+            jobDialogFile = JobDialogFile(filePart, fileName, fileBar)
             val jobId = job.jobId
             jobDialog = MaterialAlertDialogBuilder(this)
                 .setTitle(job.title)
@@ -4932,6 +4963,16 @@ open class FileListActivity : AppActivity() {
             }
         }
         jobDialogText?.text = job.text
+        jobDialogFile?.apply {
+            val file = job.file
+            part.isVisible = file != null
+            if (file != null) {
+                // Another file starts from the beginning: its bar does not go back little by little.
+                val isSame = name.text.toString() == file.name
+                if (!isSame) name.text = file.name
+                bar.setProgressCompat(file.permille, isSame)
+            }
+        }
     }
 
     private fun dismissJobDialog() {
@@ -4940,6 +4981,7 @@ open class FileListActivity : AppActivity() {
         jobDialogId = null
         jobDialogProgress = null
         jobDialogText = null
+        jobDialogFile = null
     }
 
     /** ⋮ > Search files: straight to the one search dialog (text search and duplicates have

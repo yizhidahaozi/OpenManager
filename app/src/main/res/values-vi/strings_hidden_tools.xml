@@ -8,4 +8,23 @@
     <string name="om_tools_none_hidden">Không có công cụ nào bị ẩn. Nhấn giữ một công cụ để ẩn.</string>
     <string name="om_tools_restore_title">Hiện lại các công cụ này?</string>
     <string name="om_tools_restore">Khôi phục</string>
+    <string name="om_plugin_send_with_format">Gửi bằng %1$s</string>
+    <string name="om_job_total">Tổng cộng</string>
+    <string name="om_sort_scope_subfolders">Thư mục này và các thư mục con</string>
+    <string name="om_prog_renaming_code">Đang điều chỉnh mã…</string>
+    <string name="om_sign_key_title">Chữ ký APK</string>
+    <string name="om_sign_key_automatic">Tự động</string>
+    <string name="om_sign_key_current">Chữ ký: %1$s</string>
+    <string name="om_sign_key_summary">%1$s. Dùng khi nhân bản, chỉnh sửa và ký APK.</string>
+    <string name="om_sign_key_import">Nhập…</string>
+    <string name="om_sign_key_import_message">%1$s\n\nKhóa được lưu bên trong OpenManager và dùng từ bây giờ. Mật khẩu không được lưu.</string>
+    <string name="om_sign_key_pass_if_other">Chỉ khi khác mật khẩu trên</string>
+    <string name="om_sign_key_wrong_password">Sai mật khẩu</string>
+    <string name="om_sign_key_not_one">Tệp này không có khóa ký</string>
+    <string name="om_sign_key_choose_both">Chọn cùng lúc .pk8 và chứng chỉ (.x509.pem)</string>
+    <string name="om_sign_key_remove">Xóa</string>
+    <string name="om_sign_key_remove_message">“%1$s” sẽ bị xóa khỏi OpenManager. Nếu không có tệp gốc, bạn không thể cập nhật các ứng dụng đã ký bằng khóa này.</string>
+    <string name="om_sign_key_remember">Luôn dùng khóa này, không cần nhập lại</string>
+    <string name="om_apk_rename_in_code">Đổi tên cả trong mã và tài nguyên (ít ứng dụng bị đóng hơn)</string>
+    <string name="om_apk_code_not_renamed">Không thể điều chỉnh %1$d tệp mã: bản sao có thể bị đóng khi mở</string>
 </resources>

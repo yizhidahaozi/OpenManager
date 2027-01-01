@@ -8,4 +8,23 @@
     <string name="om_tools_none_hidden">Tidak ada alat yang disembunyikan. Tekan lama sebuah alat untuk menyembunyikannya.</string>
     <string name="om_tools_restore_title">Tampilkan lagi alat ini?</string>
     <string name="om_tools_restore">Pulihkan</string>
+    <string name="om_plugin_send_with_format">Kirim dengan %1$s</string>
+    <string name="om_job_total">Total</string>
+    <string name="om_sort_scope_subfolders">Folder ini dan subfoldernya</string>
+    <string name="om_prog_renaming_code">Menyesuaikan kode…</string>
+    <string name="om_sign_key_title">Tanda tangan APK</string>
+    <string name="om_sign_key_automatic">Otomatis</string>
+    <string name="om_sign_key_current">Tanda tangan: %1$s</string>
+    <string name="om_sign_key_summary">%1$s. Dipakai saat mengkloning, mengedit, dan menandatangani APK.</string>
+    <string name="om_sign_key_import">Impor…</string>
+    <string name="om_sign_key_import_message">%1$s\n\nKunci disimpan di dalam OpenManager dan dipakai mulai sekarang. Kata sandi tidak disimpan.</string>
+    <string name="om_sign_key_pass_if_other">Hanya jika berbeda</string>
+    <string name="om_sign_key_wrong_password">Kata sandi salah</string>
+    <string name="om_sign_key_not_one">Tidak ada kunci tanda tangan di file ini</string>
+    <string name="om_sign_key_choose_both">Pilih .pk8 dan sertifikatnya (.x509.pem) bersamaan</string>
+    <string name="om_sign_key_remove">Hapus</string>
+    <string name="om_sign_key_remove_message">“%1$s” dihapus dari OpenManager. Tanpa file aslinya, aplikasi yang ditandatangani dengannya tidak bisa diperbarui.</string>
+    <string name="om_sign_key_remember">Selalu pakai kunci ini, tanpa mengetik lagi</string>
+    <string name="om_apk_rename_in_code">Ubah nama juga di kode dan sumber daya (lebih jarang tertutup)</string>
+    <string name="om_apk_code_not_renamed">%1$d file kode tidak bisa disesuaikan: klon mungkin tertutup saat dibuka</string>
 </resources>

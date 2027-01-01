@@ -281,6 +281,29 @@
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="14sp" />
 
+            <!-- The signature that is used: a tap changes it -->
+            <TextView
+                android:id="@+id/tvSigningKey"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:paddingStart="32dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="10dp"
+                android:textColor="?android:attr/colorAccent"
+                android:textSize="13sp" />
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cbRenameInCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/om_apk_rename_in_code"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <!-- Debuggable checkbox -->
             <com.google.android.material.checkbox.MaterialCheckBox
                 android:id="@+id/cbDebuggable"
