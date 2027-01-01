@@ -53,8 +53,9 @@ jobs:
           echo "Restore these in $CHECKER:"
           echo "  const val GITHUB_REPO = UpdateSourceConfig.GITHUB_REPO"
           echo "  val downloadCandidates = buildList {"
-          echo "      add(release.targetAsset.downloadUrl)"
-          echo "      addAll(UpdateSourceConfig.DOWNLOAD_MIRROR_PREFIXES.map { it + release.targetAsset.downloadUrl })"
+          echo "      val mirrors = UpdateSourceConfig.DOWNLOAD_MIRROR_PREFIXES.map { it + release.targetAsset.downloadUrl }"
+          echo "      if (UpdateSourceConfig.PREFER_MIRROR_FIRST) { addAll(mirrors); add(release.targetAsset.downloadUrl) }"
+          echo "      else { add(release.targetAsset.downloadUrl); addAll(mirrors) }"
           echo "  }"
           exit 1
         fi

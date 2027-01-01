@@ -243,6 +243,7 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         TAG: ${{ github.ref_name }}
+        REPO: ${{ github.repository }}
       run: |
         APK_REL="release-apk/app-release.apk"
         APK_DBG="debug-apk/app-debug.apk"
@@ -288,6 +289,11 @@ jobs:
           echo "- **\`$FINAL_REL\` → 正式版（推荐大多数用户）** / Release build (recommended): stable channel, signed the same as every official build."
           echo "- **\`$FINAL_DBG\` → 调试版（开发者/测试用）** / Debug build: for testing only; may be slower (no optimization) and shows debug extras."
           echo "- 用 App 内的「检查更新」安装时，正式渠道 App 自动下载正式版，调试渠道 App 自动下载调试版，无需手动区分。"
+          echo "### ⚡ 国内加速下载 / China mirror download"
+          echo "直连慢或超时可直接用以下镜像（与上方文件 SHA-256 一致）："
+          echo "- [正式版加速下载 \`$FINAL_REL\`](https://gh-proxy.com/https://github.com/$REPO/releases/download/$TAG/$FINAL_REL)"
+          echo "- [调试版加速下载 \`$FINAL_DBG\`](https://gh-proxy.com/https://github.com/$REPO/releases/download/$TAG/$FINAL_DBG)"
+          echo "备用节点：把上面链接开头的 \`gh-proxy.com\` 换成 \`ghproxy.net\` 或 \`gh-proxy.org\` 即可。"
           echo "### SHA-256"
           echo '```'
           cat SHA256SUMS.txt

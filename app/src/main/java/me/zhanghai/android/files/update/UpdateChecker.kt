@@ -1471,14 +1471,25 @@ object UpdateChecker {
         // caused connection abort" when minimizing): the service below keeps the app in
         // the foreground, and a dropped connection resumes where it stopped.
         var attempt = 0
-        // Attempt 0 uses the direct GitHub URL; later attempts rotate through the China
-        // accelerators configured in UpdateSourceConfig (each prefix prepends the full URL).
+        // Candidate order comes from fork-owned UpdateSourceConfig (mirror-first for China by
+        // default, direct GitHub as final fallback). Slow links also rotate to the next candidate.
         val downloadCandidates = buildList {
-            add(release.targetAsset.downloadUrl)
-            addAll(UpdateSourceConfig.DOWNLOAD_MIRROR_PREFIXES.map { it + release.targetAsset.downloadUrl })
+            val mirrors = UpdateSourceConfig.DOWNLOAD_MIRROR_PREFIXES.map {
+                it + release.targetAsset.downloadUrl
+            }
+            if (UpdateSourceConfig.PREFER_MIRROR_FIRST) {
+                addAll(mirrors)
+                add(release.targetAsset.downloadUrl)
+            } else {
+                add(release.targetAsset.downloadUrl)
+                addAll(mirrors)
+            }
         }
+        val maxDownloadAttempts = downloadCandidates.size
         while (true) {
             try {
+                val candidateStart = SystemClock.elapsedRealtime()
+                var slowSince = 0L
                 var existingTempBytes = if (temporaryFile.exists() && temporaryFile.isFile) temporaryFile.length() else 0L
                 if (expectedSize > 0L && existingTempBytes >= expectedSize) {
                     temporaryFile.delete()
@@ -1547,6 +1558,22 @@ object UpdateChecker {
                                     } else {
                                         (smoothedSpeed * 3L + instantSpeed) / 4L
                                     }
+                                    val minSpeed = UpdateSourceConfig.DOWNLOAD_MIN_SPEED_BYTES_PER_SEC
+                                    if (minSpeed > 0L &&
+                                        nowTime - candidateStart >= UpdateSourceConfig.DOWNLOAD_SLOW_GRACE_MS) {
+                                        if (smoothedSpeed > 0L && smoothedSpeed < minSpeed) {
+                                            if (slowSince == 0L) {
+                                                slowSince = nowTime
+                                            } else if (nowTime - slowSince >=
+                                                UpdateSourceConfig.DOWNLOAD_SLOW_WINDOW_MS) {
+                                                throw SlowDownloadException(
+                                                    "Slow download ($smoothedSpeed B/s) from $candidateUrl"
+                                                )
+                                            }
+                                        } else {
+                                            slowSince = 0L
+                                        }
+                                    }
                                     val progress = DownloadProgress(
                                         downloadedBytes, totalBytes, smoothedSpeed, isResumed = isResumedSession
                                     )
@@ -1573,13 +1600,19 @@ object UpdateChecker {
                 break
             } catch (e: IOException) {
                 attempt++
-                if (attempt > DOWNLOAD_RETRIES || !isRetryableDownloadError(e)) throw e
-                android.util.Log.w(TAG_DOWNLOAD, "Update download interrupted (try $attempt): $e; resuming")
+                // Each attempt uses a different mirror/CDN, so rotate on any IOException
+                // (including a broken mirror returning 404/5xx) instead of aborting early.
+                if (attempt >= maxDownloadAttempts) throw e
+                android.util.Log.w(
+                    TAG_DOWNLOAD,
+                    "Update download interrupted (try $attempt/$maxDownloadAttempts, " +
+                        "${downloadCandidates[attempt.coerceAtMost(maxDownloadAttempts - 1)]}): $e; resuming"
+                )
                 val last = download.progress.value
                 download.progress.postValue(
                     DownloadProgress(last?.downloaded ?: 0L, totalBytes, isReconnecting = true)
                 )
-                delay(1500L * attempt)
+                delay(if (e is SlowDownloadException) 300L else 1500L * attempt)
                 waitForNetwork(context, 30_000L)
             }
         }
@@ -1602,7 +1635,9 @@ object UpdateChecker {
     }
 
     private const val TAG_DOWNLOAD = "OMUpdate"
-    private const val DOWNLOAD_RETRIES = 3
+
+    /** Thrown when the current download candidate is connected but too slow; triggers a switch. */
+    private class SlowDownloadException(message: String) : IOException(message)
 
     /** Debug builds: while this file is in the app's files folder, the next download drops once. */
     const val DEBUG_ABORT_FLAG = "om_update_abort_once"
@@ -1624,6 +1659,7 @@ object UpdateChecker {
 
     /** A dropped or timed-out connection is worth resuming; a 404 or a corrupt file is not. */
     fun isRetryableDownloadError(e: IOException): Boolean {
+        if (e is SlowDownloadException) return true
         val message = e.message.orEmpty()
         if (message.startsWith("HTTP 4")) return false
         return e is java.net.SocketException || e is java.net.SocketTimeoutException ||

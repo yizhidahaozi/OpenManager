@@ -23,8 +23,8 @@ android {
         targetSdk 36
         // -PomVersionCode / -PomVersionName let CI build an "older" app to test self-updates.
         // Fork: keep at least upstream version + .1 so self-update sees fork releases as newer.
-        versionCode project.hasProperty('omVersionCode') ? project.property('omVersionCode').toInteger() : 286
-        versionName project.hasProperty('omVersionName') ? project.property('omVersionName').toString() : '3.8.44.3'
+        versionCode project.hasProperty('omVersionCode') ? project.property('omVersionCode').toInteger() : 287
+        versionName project.hasProperty('omVersionName') ? project.property('omVersionName').toString() : '3.8.44.4'
         resValue 'string', 'app_version', versionName + ' (' + versionCode + ')'
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
         resValue 'string', 'app_provider_authority', applicationId + '.app_provider'
